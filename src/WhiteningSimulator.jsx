@@ -346,6 +346,17 @@ const AFFILIATES = [
   },
 ];
 
+// 既存の紹介ページで使用している各サービスの写真を一覧にも利用する。
+const CLINIC_CARD_IMAGES = {
+  "star-whitening": "/img/clinic-official/star-hero.jpg",
+  "white-meister": "/img/white-meister-clinic.jpg",
+  "yc-whitening": "/img/clinic-official/yc-hero.jpg",
+  "pearl-whitening": "/img/clinic-official/pearl-hero.webp",
+  "haku-whitening": "/img/clinic-official/haku-hero.jpg",
+  "whitening-cafe": "/img/clinic-official/cafe-hero.jpg",
+  "lulu-white": "/img/clinic-official/lulu-hero.webp",
+};
+
 /* トップの掲載一覧を方式でジャンル分けするためのグループ定義。
    AFFILIATESのmethodsと突き合わせ、該当案件が1件もないグループは非表示になる。 */
 const CLINIC_GROUPS = [
@@ -1355,11 +1366,22 @@ export default function WhiteningSimulator() {
         button { cursor: pointer; font-family: inherit; }
         button:focus-visible { outline: 3px solid ${C.goldLight}; outline-offset: 2px; }
         .hm-container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-        .hm-hero { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: center; padding: 16px 0 24px; }
-        .hm-hero-img { display: none; }
-        .hm-hero-img-mobile { display: block; }
-        .hm-lead-pc { display: none; }
+        .hm-hero { display: grid; grid-template-areas: 'copy' 'visual' 'action'; gap: 14px; padding: 24px 0 30px; }
+        .hm-hero-copy { grid-area: copy; }
+        .hm-hero-visual { grid-area: visual; min-width: 0; }
+        .hm-hero-action { grid-area: action; }
+        .hm-hero-card { display: block; width: 100%; padding: 0; text-align: left; overflow: hidden; position: relative; border: 5px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 16px 42px rgba(86,62,36,.13); }
+        .hm-hero-photo { display: block; width: 100%; aspect-ratio: 1.7; object-fit: cover; object-position: 70% 37%; }
+        .hm-hero-tag { position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,.96); padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #6b5845; }
+        .hm-hero-control { display: block; padding: 9px 14px 10px; background: #fff; }
+        .hm-hero-control-title { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 800; color: #594f44; }
+        .hm-hero-track { display: block; height: 4px; background: #e8ddce; border-radius: 6px; margin: 10px 4px 4px; position: relative; }
+        .hm-hero-track::before { content: ''; display: block; height: 100%; width: 55%; background: #c69250; border-radius: 6px; }
+        .hm-hero-track::after { content: ''; position: absolute; left: 55%; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #ae7837; transform: translate(-50%, -50%); }
+        .hm-hero-hint { display: block; margin-top: 7px; color: #805628; text-align: center; font-size: 12px; font-weight: 700; }
         .hm-steps { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .hm-step-card { display: flex; align-items: center; width: 100%; text-align: left; font: inherit; padding: 0; }
+        .hm-step-image { width: 112px; height: 96px; flex: none; object-fit: cover; }
         .hm-clinics { display: grid; grid-template-columns: 1fr; gap: 12px; }
         .hm-step-card { transition: transform .18s ease; }
         /* クリック可能なカード。押せることが伝わるよう、押下時に少し沈ませる */
@@ -1393,11 +1415,13 @@ export default function WhiteningSimulator() {
           .hm-sparkle { animation: none !important; }
         }
         @media (min-width: 880px) {
-          .hm-hero { grid-template-columns: 1.08fr 0.92fr; gap: 40px; padding: 26px 0 30px; }
-          .hm-hero-img { display: block; }
-          .hm-hero-img-mobile { display: none; }
-          .hm-lead-pc { display: block; }
+          .hm-hero { grid-template-columns: 1.05fr .95fr; grid-template-areas: 'copy visual' 'action visual'; column-gap: 52px; row-gap: 0; padding: 44px 0 50px; }
+          .hm-hero-copy { align-self: end; }
+          .hm-hero-action { align-self: start; }
+          .hm-hero-visual { align-self: center; }
           .hm-steps { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+          .hm-step-card { display: block; }
+          .hm-step-image { width: 100%; height: auto; aspect-ratio: 16 / 9; }
           .hm-clinics { grid-template-columns: repeat(2, 1fr); gap: 12px; }
           .hm-step-card:hover { transform: translateY(-4px); }
         }
@@ -1437,19 +1461,34 @@ export default function WhiteningSimulator() {
           {/* ---------- ヒーロー(FV圧縮版) ---------- */}
           <div className="hm-container">
             <section className="hm-hero">
-              <div style={{ position: "relative" }}>
-                <img className="hm-sparkle" src="/favicon.png" alt="" aria-hidden="true" style={{ width: 22, top: -4, right: 8, opacity: 0.9 }} />
-                <div style={{ display: "inline-block", fontSize: 10.5, fontWeight: 700, letterSpacing: 1.5, color: C.goldDark, background: C.champagne, border: `1px solid ${C.goldLight}`, borderRadius: 999, padding: "5px 12px", marginBottom: 12 }}>
+              <div className="hm-hero-copy">
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.5, color: C.goldDark, marginBottom: 10 }}>
                   歯のホワイトニング・シミュレーター
                 </div>
                 <h1 style={{ fontFamily: SERIF, fontSize: "clamp(25px, 3.4vw, 36px)", fontWeight: 600, lineHeight: 1.42, letterSpacing: 1, margin: "0 0 10px" }}>
-                  白い歯の自分に、<br />ひと足先に会いにいく。
+                  自分の写真で、<br />歯の白さをシミュレーション。
                 </h1>
-                <p className="hm-lead-pc" style={{ fontSize: 13.5, color: C.sub, lineHeight: 1.85, margin: "0 0 16px" }}>
-                  あなたの写真で、ホワイトニング後の口元をその場でシミュレーション。<br />
-                  方式と回数を選ぶだけで、仕上がりの白さをイメージできます。
+                <p style={{ fontSize: 14, color: C.sub, lineHeight: 1.85, margin: 0 }}>
+                  ホワイトニング後の口元を、あなたの写真でイメージ。気になる白さを、気軽に比べてみませんか。
                 </p>
+              </div>
+              {HERO_SRC && (
+                <div className="hm-hero-visual">
+                  <button type="button" className="hm-hero-card" onClick={() => goSim("hero_image")} aria-label="自分の写真でシミュレーションを始める">
+                    <img className="hm-hero-photo" src={HERO_SRC} alt="" />
+                    <span className="hm-hero-tag">シミュレーターの操作イメージ</span>
+                    <span className="hm-hero-control" aria-hidden="true">
+                      <span className="hm-hero-control-title"><span>白さのイメージを比較</span><span>画面イメージ</span></span>
+                      <span className="hm-hero-track" />
+                      <span className="hm-hero-hint">画像をタップして試す</span>
+                    </span>
+                  </button>
+                  <p style={{ fontSize: 11, color: C.sub, lineHeight: 1.6, margin: "7px 2px 0" }}>※画像・スライダーは画面構成のイメージです。実際の施術効果を示すものではありません。</p>
+                </div>
+              )}
+              <div className="hm-hero-action">
                 <button
+                  type="button"
                   className="hm-cta"
                   onClick={() => goSim("hero_cta")}
                   style={{
@@ -1460,36 +1499,14 @@ export default function WhiteningSimulator() {
                     boxShadow: "0 8px 24px rgba(192,145,60,0.4)",
                   }}
                 >
-                  ✨ 無料でシミュレーションする →
+                  自分の写真で試す（無料）
                 </button>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10, maxWidth: 400 }}>
-                  {["約30秒", "無料・登録不要", "写真は端末内処理", "アプリ不要"].map((t) => (
+                  {["登録不要", "写真は端末内で処理", "アプリ不要"].map((t) => (
                     <span key={t} style={{ fontSize: 10.5, fontWeight: 700, color: C.sub, background: C.card, border: `1px solid ${C.line}`, borderRadius: 999, padding: "4px 10px" }}>✓ {t}</span>
                   ))}
                 </div>
-                {HERO_SRC && (
-                  <div className="hm-hero-img-mobile" style={{ position: "relative", marginTop: 16 }}>
-                    <img src={HERO_SRC} alt="ホワイトニングのイメージ" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", objectPosition: "center 30%", borderRadius: 18, display: "block", border: `1px solid ${C.line}` }} />
-                    <img className="hm-sparkle" src="/favicon.png" alt="" aria-hidden="true" style={{ width: 20, top: -8, left: 14 }} />
-                  </div>
-                )}
-                <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: 400, marginTop: 14 }}>
-                  <div style={{ flex: 1 }}><ShadeStrip /></div>
-                  <span style={{ fontSize: 10.5, color: C.sub, fontWeight: 700, whiteSpace: "nowrap" }}>白さの目安をシェードで表示</span>
-                </div>
               </div>
-              {HERO_SRC && (
-                <div className="hm-hero-img" style={{ position: "relative" }}>
-                  <img src={HERO_SRC} alt="ホワイトニングのイメージ" style={{ width: "100%", aspectRatio: "5 / 4", objectFit: "cover", objectPosition: "center 32%", borderRadius: 22, display: "block", border: `1px solid ${C.line}`, boxShadow: "0 16px 40px rgba(43,36,26,0.12)" }} />
-                  <img className="hm-sparkle" src="/favicon.png" alt="" aria-hidden="true" style={{ width: 30, top: -12, right: 26 }} />
-                  <img className="hm-sparkle" src="/favicon.png" alt="" aria-hidden="true" style={{ width: 18, bottom: 44, right: -6, animationDelay: "1.2s" }} />
-                  <div style={{ position: "absolute", left: 16, bottom: -14, background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: "10px 14px", boxShadow: "0 8px 20px rgba(43,36,26,0.10)", width: 210 }}>
-                    <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: 1.5, color: C.gold, marginBottom: 5 }}>SHADE GUIDE</div>
-                    <ShadeStrip height={8} />
-                    <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>方式×回数で白さの目安が変化</div>
-                  </div>
-                </div>
-              )}
             </section>
           </div>
 
@@ -1508,8 +1525,8 @@ export default function WhiteningSimulator() {
               </div>
               <div className="hm-steps">
                 {HOWTO_STEPS.map((s, i) => (
-                  <div key={s.title} className="hm-step-card hm-reveal" onClick={() => goSim(`howto_step_${i + 1}`)} style={{ background: C.card, borderRadius: 16, overflow: "hidden", border: `1px solid ${C.line}`, cursor: "pointer", transitionDelay: `${i * 90}ms` }}>
-                    <img src={s.img} alt={`STEP${i + 1} ${s.title}`} style={{ width: "100%", display: "block", aspectRatio: "16 / 9", objectFit: "cover" }} loading="lazy" />
+                  <button type="button" key={s.title} className="hm-step-card hm-reveal" onClick={() => goSim(`howto_step_${i + 1}`)} style={{ background: C.card, borderRadius: 16, overflow: "hidden", border: `1px solid ${C.line}`, cursor: "pointer", transitionDelay: `${i * 90}ms` }}>
+                    <img className="hm-step-image" src={s.img} alt="" loading="lazy" />
                     <div style={{ padding: "10px 14px 14px", display: "flex", gap: 10, alignItems: "flex-start" }}>
                       <div style={{ flexShrink: 0, width: 26, height: 26, borderRadius: 999, background: `linear-gradient(135deg, ${C.gold}, ${C.goldDark})`, color: "#fff", fontSize: 12, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 2 }}>{i + 1}</div>
                       <div>
@@ -1517,7 +1534,7 @@ export default function WhiteningSimulator() {
                         <p style={{ fontSize: 11.5, color: C.sub, lineHeight: 1.7, margin: 0 }}>{s.desc}</p>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -1553,8 +1570,8 @@ export default function WhiteningSimulator() {
                 if (items.length === 0) return null;
                 const groupMatched = simIntent ? g.key === simIntent.method : false;
                 return (
-                  <div key={g.key} style={{ marginBottom: 22 }}>
-                    <div className="hm-reveal" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+                  <details key={g.key} open={simIntent ? groupMatched : g.key === "office"} style={{ marginBottom: 14, background: C.card, border: `1px solid ${C.line}`, borderRadius: 16, padding: 12 }}>
+                    <summary style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", cursor: "pointer", listStyle: "none", minHeight: 44 }}>
                       {METHOD_ICONS[g.key] && (
                         <img src={METHOD_ICONS[g.key]} alt="" aria-hidden="true" style={{ width: 26, height: 26 }} />
                       )}
@@ -1563,8 +1580,12 @@ export default function WhiteningSimulator() {
                       {groupMatched && (
                         <span style={{ fontSize: 10, fontWeight: 900, color: "#fff", background: `linear-gradient(135deg, ${C.gold}, ${C.goldDark})`, borderRadius: 999, padding: "3px 10px" }}>あなたの選んだ方式</span>
                       )}
-                    </div>
-                    <p style={{ fontSize: 11.5, color: C.sub, lineHeight: 1.7, margin: "0 0 10px" }}>{g.desc}</p>
+                      <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700, color: C.goldDark }}>{items.length}件・一覧を開閉</span>
+                    </summary>
+                    <details style={{ margin: "0 0 10px", color: C.sub, fontSize: 12, lineHeight: 1.7 }}>
+                      <summary style={{ cursor: "pointer", color: C.goldDark, fontWeight: 700 }}>この方式について</summary>
+                      <p style={{ margin: "6px 0 0" }}>{g.desc}</p>
+                    </details>
                     <div className="hm-clinics">
                       {items.map((c, ci) => (
                         // カード全体をクリック可能に(詳細ページへ)。カード内のリンク/ボタンは
@@ -1575,14 +1596,18 @@ export default function WhiteningSimulator() {
                           onClick={() => { if (c.page) { track("clinic_page_view", { clinic: c.name, offer_id: c.offerId, position: "card_body" }); window.location.href = c.page; } }}
                           style={{ background: C.card, borderRadius: 18, padding: 18, border: groupMatched ? `2px solid ${C.gold}` : `1px solid ${C.line}`, transitionDelay: `${ci * 80}ms`, cursor: c.page ? "pointer" : "default" }}
                         >
-                          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                            <div>
-                              <div style={{ fontSize: 15, fontWeight: 700 }}>{c.name}</div>
-                              <div style={{ fontSize: 11, color: C.sub, marginTop: 3 }}>{c.area}</div>
-                              <div style={{ fontSize: 11.5, color: C.ink, marginTop: 5 }}>{c.note}</div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            <img src={CLINIC_CARD_IMAGES[c.offerId]} alt="" loading="lazy" style={{ width: 96, height: 84, flexShrink: 0, objectFit: "cover", borderRadius: 11 }} />
+                            <div style={{ minWidth: 0 }}>
+                              <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, color: C.goldDark, background: C.champagne, border: `1px solid ${C.line}`, borderRadius: 8, padding: "3px 7px", marginBottom: 5 }}>{c.tag}</span>
+                              <div style={{ fontSize: 15, lineHeight: 1.5, fontWeight: 700 }}>{c.name}</div>
+                              <div style={{ fontSize: 12, color: C.sub, marginTop: 3, lineHeight: 1.5 }}>{c.area}</div>
                             </div>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: C.goldDark, background: C.champagne, border: `1px solid ${C.line}`, borderRadius: 8, padding: "4px 8px", height: "fit-content", whiteSpace: "nowrap" }}>{c.tag}</div>
                           </div>
+                          <details onClick={(e) => e.stopPropagation()} style={{ fontSize: 12, lineHeight: 1.7, marginTop: 10 }}>
+                            <summary style={{ cursor: "pointer", color: C.goldDark, fontWeight: 700 }}>特徴を確認</summary>
+                            <p style={{ color: C.ink, margin: "6px 0 0" }}>{c.note}</p>
+                          </details>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, gap: 10, flexWrap: "wrap" }}>
                             <div style={{ fontSize: 13.5, fontWeight: 900, color: C.goldDark }}>{c.price}</div>
                             <a
@@ -1604,13 +1629,14 @@ export default function WhiteningSimulator() {
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </details>
                 );
               })}
 
             {/* ---------- 医院選びの3つの基準 ---------- */}
-            <div className="hm-reveal" style={{ marginTop: 18, background: C.champagne, border: `1px solid ${C.line}`, borderRadius: 16, padding: "16px 18px" }}>
-              <div style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 600, marginBottom: 10 }}>クリニック選びで見るべき3つのポイント</div>
+            <details className="hm-reveal" style={{ marginTop: 18, background: C.champagne, border: `1px solid ${C.line}`, borderRadius: 16, padding: "16px 18px" }}>
+              <summary style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>クリニック選びで見るべき3つのポイント</summary>
+              <div style={{ marginTop: 10 }}>
               {[
                 { t: "総額で比較する", d: "1回あたりの料金ではなく「目標の白さまでに必要な回数 × 単価 + 初診料など」の総額で比べるのがおすすめです。" },
                 { t: "通いやすさ", d: "ホワイトニングは複数回の通院が前提になることが多いもの。駅からの距離・診療時間・予約の取りやすさを確認しましょう。" },
@@ -1624,7 +1650,8 @@ export default function WhiteningSimulator() {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+            </details>
             <p style={{ fontSize: 10, color: C.sub, lineHeight: 1.6, marginTop: 16 }}>
               ※当セクションはアフィリエイト広告(A8.net)を利用しています。※料金・キャンペーン等の最新情報は各公式サイトにてご確認ください。※本アプリのシミュレーションは演出であり、実際の施術効果を保証するものではありません。
             </p>
@@ -1638,34 +1665,14 @@ export default function WhiteningSimulator() {
                 <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 2, color: C.goldDark }}>GUIDE</span>
               </div>
               <p style={{ fontSize: 12.5, color: C.sub, lineHeight: 1.8, margin: "0 0 16px" }}>
-                ホワイトニングは大きく分けて3つの方式があります。かかる費用も白くなるペースも異なるので、自分のライフスタイルに合ったものを選ぶのがおすすめです。シミュレーターでは方式ごとの白さの目安も体験できます。
+                場所や費用の見方から、自分に合う方式を比較できます。
               </p>
               <div className="hm-steps">
                 {METHOD_GUIDE.map((g, gi) => (
                   <div
                     key={g.id}
-                    className="hm-reveal hm-clickcard"
-                    onClick={() => {
-                      if (g.id === "home") {
-                        track("to_home_price", {
-                          source_page: "simulator",
-                          placement: "method_guide",
-                          method: "home",
-                          target_page: "home_price",
-                        });
-                        window.location.href = "/whitening/home-price.html";
-                        return;
-                      }
-
-                      track("to_price_page", {
-                        source_page: "simulator",
-                        placement: "method_guide",
-                        method: g.id,
-                        target_page: "price",
-                      });
-                      window.location.href = "/whitening/price.html#" + g.id;
-                    }}
-                    style={{ background: C.card, borderRadius: 16, border: `1px solid ${C.line}`, padding: "18px 18px 16px", transitionDelay: `${gi * 90}ms`, cursor: "pointer" }}
+                    className="hm-reveal"
+                    style={{ background: C.card, borderRadius: 16, border: `1px solid ${C.line}`, padding: "18px 18px 16px", transitionDelay: `${gi * 90}ms` }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                       <img src={g.icon} alt="" aria-hidden="true" style={{ width: 42, height: 42 }} />
@@ -1674,11 +1681,26 @@ export default function WhiteningSimulator() {
                         <div style={{ fontSize: 10.5, color: C.goldDark, fontWeight: 700 }}>{g.place}</div>
                       </div>
                     </div>
-                    <p style={{ fontSize: 12, color: C.ink, lineHeight: 1.85, margin: "0 0 12px" }}>{g.body}</p>
                     <div style={{ borderTop: `1px dashed ${C.line}`, paddingTop: 10, display: "grid", gap: 5 }}>
                       <div style={{ fontSize: 11.5 }}><span style={{ fontWeight: 900, color: C.goldDark }}>料金の目安</span><span style={{ marginLeft: 8, color: C.ink, fontWeight: 700 }}>{g.price}</span></div>
                       <div style={{ fontSize: 11.5 }}><span style={{ fontWeight: 900, color: C.goldDark }}>こんな人に</span><span style={{ marginLeft: 8, color: C.sub }}>{g.fit}</span></div>
                     </div>
+                    <details style={{ marginTop: 10, fontSize: 12, color: C.ink, lineHeight: 1.85 }}>
+                      <summary style={{ cursor: "pointer", color: C.goldDark, fontWeight: 700 }}>方式の特徴を見る</summary>
+                      <p style={{ margin: "6px 0 0" }}>{g.body}</p>
+                    </details>
+                    <a
+                      href={g.id === "home" ? "/whitening/home-price.html" : "/whitening/price.html#" + g.id}
+                      onClick={() => {
+                        track(g.id === "home" ? "to_home_price" : "to_price_page", {
+                          source_page: "simulator",
+                          placement: "method_guide",
+                          method: g.id,
+                          target_page: g.id === "home" ? "home_price" : "price",
+                        });
+                      }}
+                      style={{ display: "inline-block", marginTop: 10, color: C.goldDark, fontSize: 12.5, fontWeight: 800 }}
+                    >料金・条件を見る</a>
                   </div>
                 ))}
               </div>
