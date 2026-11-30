@@ -288,7 +288,7 @@ const AFFILIATES = [
     // (2026-08時点で唯一のホーム案件)。料金は公式サイトが画像主体で確認できないため数値を書かない。
     offerId: "pearl-whitening",
     name: "パールホワイトニング",
-    area: "大阪(梅田・肥後橋)",
+    area: "大阪（梅田）",
     areaGroup: "kansai",
     tag: "オフィス/ホーム",
     methods: ["office", "home"],
