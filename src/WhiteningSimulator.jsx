@@ -31,6 +31,15 @@ const C = {
 const SERIF = "'Shippori Mincho','Hiragino Mincho ProN',serif";
 const FUNNEL_VERSION = "2026-11-v1";
 
+// AFFILIATESには追加せず、医院の推薦順位・予約導線から独立させる。
+const WHITE_MEDICAL_CLEAR = {
+  offerId: "white-medical-clear",
+  name: "ホワイトメディカルクリア",
+  href: "https://px.a8.net/svt/ejp?a8mat=4BIGB1+A8JEJU+5PDC+HV7V6",
+  pixel: "https://www16.a8.net/0.gif?a8mat=4BIGB1+A8JEJU+5PDC+HV7V6",
+  reason: "毎日の歯みがきで着色汚れをケアしたい方へ",
+};
+
 /* ------------------------------------------------------------------
    結果画面の利用に応じた医院・料金案内。
    enabled を false にすると、この案内用の計測・タイマー・UIだけを停止し、
@@ -508,6 +517,8 @@ export default function WhiteningSimulator() {
   const resultViewedRef = useRef(false); // sim_result_view を1セッション1回に
   const impressedOfferRef = useRef(null); // 主推奨の offer_impression をオファーごと1回に
   const offerCardRef = useRef(null); // 結果オファーカードの可視監視用
+  const selfCareOfferRef = useRef(null);
+  const selfCareOfferImpressedRef = useRef(false);
   const autoEntryStartedRef = useRef(false); // URLパラメータ付き導線での二重起動を防止
   const simEntryTrackedRef = useRef(false); // sim_entry / 旧互換イベントを1ページ表示につき1回に
   const splitRef = useRef(split);
@@ -598,6 +609,12 @@ export default function WhiteningSimulator() {
     suppressClinicPrompt("continue_simulation");
     const params = offerParams(offer, offerPlacement, alternativeRank);
     // 既存のABテスト用イベントを残しつつ、ページ横断の送客KPIも揃える。
+    track("offer_click", params);
+    track("affiliate_click", { ...entryContextRef.current, ...params, source_page: "simulator" });
+  };
+  const trackSelfCareOfferClick = () => {
+    // 医院の案内ポップアップや推薦ロジックには触れない。
+    const params = offerParams(WHITE_MEDICAL_CLEAR, "result_self_care");
     track("offer_click", params);
     track("affiliate_click", { ...entryContextRef.current, ...params, source_page: "simulator" });
   };
@@ -1008,6 +1025,21 @@ export default function WhiteningSimulator() {
     io.observe(el);
     return () => io.disconnect();
   }, [editMode, imgSrc, recommendedOffer.offerId, isOsaka]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 補足枠は他のおすすめ表示とは別に、実際に画面内へ入ったときだけ記録する。
+  useEffect(() => {
+    const el = selfCareOfferRef.current;
+    if (!WHITE_MEDICAL_CLEAR.href || screen !== "sim" || editMode !== "compare" || method !== "self" || !imgSrc || !el || selfCareOfferImpressedRef.current || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && !selfCareOfferImpressedRef.current) {
+        selfCareOfferImpressedRef.current = true;
+        track("offer_impression", offerParams(WHITE_MEDICAL_CLEAR, "result_self_care"));
+        io.disconnect();
+      }
+    }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [screen, editMode, imgSrc, method, timing, sessions, startShade, shadeIdx, recommendationRule, selectedAreaGroup]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* --- 描画 --- */
   const cacheRef = useRef({ key: "" }); // before/after のキャッシュ(スライダー操作の軽量化)
@@ -2021,6 +2053,22 @@ export default function WhiteningSimulator() {
                     ※当サイトはアフィリエイト広告を利用しています。最新の料金・対象院は公式サイトをご確認ください。
                   </div>
                 </div>
+              )}
+
+              {editMode === "compare" && method === "self" && WHITE_MEDICAL_CLEAR.href && (
+                <section ref={selfCareOfferRef} aria-labelledby="self-care-offer-heading" style={{ marginTop: 22, padding: 16, background: C.card, border: `1px solid ${C.line}`, borderRadius: 16 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", fontSize: 12, lineHeight: 1.6, color: C.ink, fontWeight: 700 }}>
+                    <span>広告（アフィリエイト広告を含みます）</span>
+                    <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("result_self_care")} style={{ color: C.goldDark, textUnderlineOffset: 2 }}>掲載・比較ポリシー</a>
+                  </div>
+                  <h3 id="self-care-offer-heading" style={{ fontSize: 15, lineHeight: 1.7, margin: "12px 0 8px" }}>通院せず、毎日の歯みがきで着色汚れをケアしたい方へ</h3>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.7 }}>{WHITE_MEDICAL_CLEAR.name}</p>
+                  <p style={{ margin: "6px 0 0", color: C.sub, fontSize: 12, lineHeight: 1.7 }}>シミュレーション画像は、この商品の使用結果を示すものではありません。</p>
+                  <a href={WHITE_MEDICAL_CLEAR.href} target="_blank" rel="nofollow sponsored noopener" onClick={trackSelfCareOfferClick} style={{ display: "block", marginTop: 14, padding: "13px 12px", borderRadius: 14, background: C.goldDark, color: "#fff", fontSize: 14, fontWeight: 900, lineHeight: 1.5, textAlign: "center", textDecoration: "none" }}>単品の価格・送料を公式で確認</a>
+                  {import.meta.env.PROD && typeof window !== "undefined" && window.location.hostname === "www.hamulation.com" && (
+                    <img src={WHITE_MEDICAL_CLEAR.pixel} alt="" width="1" height="1" style={{ border: 0, position: "absolute", opacity: 0 }} />
+                  )}
+                </section>
               )}
 
               {/* ---------- 仕上がり別プリセット ---------- */}
