@@ -361,6 +361,13 @@ const AFFILIATES = [
 // 方式に対応する料金がない場合は、既存の案内をそのまま表示する。
 const offerPriceForMethod = (offer, method) => offer.priceByMethod?.[method] ?? offer.price;
 
+// 結果画像の設定・白さや回数から独立した、掲載サービスの料金例。
+const RESULT_METHOD_PRICE_EXAMPLES = [
+  { method: "home", label: "ホーム", price: "開始セット 39,270円（税込）", detail: "パール梅田。マウスピース＋ジェル12日分", href: "/whitening/home-price.html", targetPage: "home_price", linkLabel: "ホームの費用・追加費用を見る" },
+  { method: "self", label: "セルフ", price: "通常1回 4,980円", detail: "ホワイトニングカフェ。サロンでの着色ケア", href: "/clinic/whitening-cafe.html", targetPage: "clinic_detail", linkLabel: "セルフの料金・コースを見る" },
+  { method: "office", label: "オフィス", price: "初回1回 19,800円（税込）", detail: "パール梅田。2回目以降は23,200円（税込）", href: "/whitening/price.html#office-price", targetPage: "price", linkLabel: "オフィスの料金を比べる" },
+];
+
 // 既存の紹介ページで使用している各サービスの写真を一覧にも利用する。
 const CLINIC_CARD_IMAGES = {
   "star-whitening": "/img/clinic-official/star-hero.jpg",
@@ -2102,8 +2109,28 @@ export default function WhiteningSimulator() {
                     </button>
                   ))}
                 </div>
-                <div style={{ fontSize: 10, color: C.sub, marginTop: 6 }}>※選ぶと、その白さをめざせる方式・回数の目安に自動セットされます</div>
+                <div style={{ fontSize: 10, color: C.sub, marginTop: 6 }}>※選ぶと、画像プレビューの方式・回数設定が切り替わります</div>
               </div>
+
+              {editMode === "compare" && (
+                <section aria-labelledby="result-method-price-heading" style={{ marginTop: 20, padding: 16, border: `1px solid ${C.line}`, borderRadius: 16, background: C.card }}>
+                  <h3 id="result-method-price-heading" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>3つの方法と料金を比べる</h3>
+                  <p style={{ margin: "5px 0 12px", fontSize: 11.5, fontWeight: 700, color: C.sub }}>掲載サービスの料金例</p>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    {RESULT_METHOD_PRICE_EXAMPLES.map((example) => (
+                      <div key={example.method} style={{ minWidth: 0, border: `1px solid ${C.line}`, borderRadius: 12, padding: "12px 13px", background: C.bg }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px" }}>
+                          <span style={{ fontSize: 12, fontWeight: 900, color: C.ink }}>{example.label}</span>
+                          <strong style={{ fontSize: 14, lineHeight: 1.5, color: C.goldDark }}>{example.price}</strong>
+                        </div>
+                        <p style={{ margin: "5px 0 8px", fontSize: 11.5, lineHeight: 1.6, color: C.sub }}>{example.detail}</p>
+                        <a href={example.href} onClick={() => track("to_price_page", { source_page: "simulator", placement: "result_method_price_compare", method: example.method, target_page: example.targetPage })} style={{ display: "inline-block", fontSize: 12.5, lineHeight: 1.6, fontWeight: 900, color: C.goldDark, textUnderlineOffset: 3 }}>{example.linkLabel} →</a>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ margin: "12px 0 0", fontSize: 11, lineHeight: 1.7, color: C.sub }}>写真は仕上がりのイメージです。料金は掲載メニューの例で、表示した白さに必要な回数や総額を示すものではありません。</p>
+                </section>
+              )}
 
               {/* ---------- 方式 ---------- */}
               <div style={{ marginTop: 16 }}>
