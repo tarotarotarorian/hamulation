@@ -293,8 +293,7 @@ const AFFILIATES = [
     page: "/clinic/yc-whitening.html",
   },
   {
-    // 大阪の医療ホワイトニング専門歯科。オフィス/ホーム両方を扱うため methods に home を含む
-    // (2026-08時点で唯一のホーム案件)。料金は公式サイトが画像主体で確認できないため数値を書かない。
+    // 大阪の医療ホワイトニング専門歯科。方式ごとに別の料金を表示する。
     offerId: "pearl-whitening",
     name: "パールホワイトニング",
     area: "大阪（梅田）",
@@ -302,6 +301,10 @@ const AFFILIATES = [
     tag: "オフィス/ホーム",
     methods: ["office", "home"],
     price: "料金は公式サイトにて",
+    priceByMethod: {
+      office: "初回オフィス 19,800円（税込）",
+      home: "ホームホワイトニング 39,270円（税込）",
+    },
     note: "医療ホワイトニング専門歯科 / 完全個室・しみ止め塗布・施術当日も飲食OK",
     reason: "大阪で、通院と自宅ケアを組み合わせて白さを保ちたい方に",
     cta: "大阪の料金と予約枠を見る →",
@@ -354,6 +357,9 @@ const AFFILIATES = [
     page: "/clinic/lulu-white.html",
   },
 ];
+
+// 方式に対応する料金がない場合は、既存の案内をそのまま表示する。
+const offerPriceForMethod = (offer, method) => offer.priceByMethod?.[method] ?? offer.price;
 
 // 既存の紹介ページで使用している各サービスの写真を一覧にも利用する。
 const CLINIC_CARD_IMAGES = {
@@ -1641,7 +1647,7 @@ export default function WhiteningSimulator() {
                             <p style={{ color: C.ink, margin: "6px 0 0" }}>{c.note}</p>
                           </details>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, gap: 10, flexWrap: "wrap" }}>
-                            <div style={{ fontSize: 13.5, fontWeight: 900, color: C.goldDark }}>{c.price}</div>
+                            <div style={{ fontSize: 13.5, fontWeight: 900, color: C.goldDark }}>{offerPriceForMethod(c, g.key)}</div>
                             <a
                               href={c.href}
                               target="_blank"
@@ -1987,7 +1993,7 @@ export default function WhiteningSimulator() {
                       </div>
                       <div style={{ fontSize: 11, fontWeight: 700, color: C.goldDark, background: C.champagne, border: `1px solid ${C.line}`, borderRadius: 8, padding: "4px 8px", height: "fit-content", whiteSpace: "nowrap" }}>{recommendedOffer.tag}</div>
                     </div>
-                    <div style={{ fontSize: 13.5, fontWeight: 900, color: C.goldDark, marginTop: 12 }}>{recommendedOffer.price}</div>
+                    <div style={{ fontSize: 13.5, fontWeight: 900, color: C.goldDark, marginTop: 12 }}>{offerPriceForMethod(recommendedOffer, method)}</div>
                     <a
                       href={recommendedOffer.href}
                       target="_blank"
@@ -2029,7 +2035,7 @@ export default function WhiteningSimulator() {
                               <span aria-hidden style={{ flex: "0 0 auto", color: C.goldDark, fontSize: 17 }}>›</span>
                             </div>
                             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "3px 8px", marginTop: 9 }}>
-                              <span style={{ fontSize: 12.5, color: C.goldDark, fontWeight: 900 }}>{offer.price}</span>
+                              <span style={{ fontSize: 12.5, color: C.goldDark, fontWeight: 900 }}>{offerPriceForMethod(offer, method)}</span>
                               <span style={{ fontSize: 10.5, color: C.sub }}>{matchesMethod ? "選んだ方式に近い候補" : "別の選択肢として"}</span>
                             </div>
                             <img src={offer.pixel} alt="" width="1" height="1" style={{ border: 0, position: "absolute", opacity: 0 }} />
