@@ -43,10 +43,17 @@
     .strip { display: flex; height: 5px; border-radius: 999px; overflow: hidden; max-width: 120px; margin: 0 0 24px; }
     .strip span { flex: 1; }
     table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-    th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 13.5px; vertical-align: top; }
+    th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 13.5px; vertical-align: top; overflow-wrap: anywhere; }
     tr:last-child th, tr:last-child td { border-bottom: none; }
     th { width: 110px; color: var(--gold-dark); font-weight: 700; background: var(--champagne); white-space: nowrap; }
     td a { color: var(--gold-dark); }
+    .clinic-contact { scroll-margin-top: 20px; }
+    .clinic-contact h2 { margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: var(--ink); }
+    .clinic-contact p { margin: 0 0 10px; line-height: 1.8; }
+    .clinic-contact .mail-action { display: inline-block; font-weight: 700; }
+    .clinic-contact .mail-address { display: block; margin-top: 10px; user-select: text; }
+    .clinic-contact button { margin-top: 8px; padding: 7px 10px; border: 1px solid var(--gold-dark); border-radius: 8px; color: var(--gold-dark); background: var(--card); font: inherit; font-weight: 700; cursor: pointer; }
+    .clinic-contact .copy-status { display: block; margin-top: 4px; font-size: 12px; color: var(--ink); }
     .note { font-size: 11px; color: var(--sub); line-height: 1.8; margin-top: 18px; }
     .page-links { display: flex; flex-wrap: wrap; gap: 9px 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
     .page-links a { color: var(--gold-dark); font-size: 12px; font-weight: 700; text-decoration: none; }
@@ -66,10 +73,31 @@
       <tr><th>運営者</th><td>【HAEN】石切山 真穂</td></tr>
       <tr><th>所在地</th><td>滋賀県草津市</td></tr>
       <tr><th>お問い合わせ</th><td><a href="mailto:haendigital@gmail.com">haendigital@gmail.com</a></td></tr>
+      <tr><td colspan="2"><section id="clinic-advertising" class="clinic-contact" aria-labelledby="clinic-advertising-title">
+        <h2 id="clinic-advertising-title">歯科医院の先生へ｜広告掲載のご相談</h2>
+        <p>ハミュレーションへの広告掲載をご検討の歯科医院さまは、医院名と公式サイトのURLを添えて、下記までご連絡ください。</p>
+        <p><a href="/clinic-contact.html">広告掲載の問い合わせフォームを見る</a></p>
+        <a class="mail-action" href="mailto:haendigital@gmail.com?subject=%E5%BA%83%E5%91%8A%E6%8E%B2%E8%BC%89%E3%81%AE%E3%81%94%E7%9B%B8%E8%AB%87">広告掲載についてメールする</a>
+        <span class="mail-address" id="clinic-advertising-email">haendigital@gmail.com</span>
+        <button type="button" id="clinic-advertising-copy">メールアドレスをコピー</button>
+        <span class="copy-status" id="clinic-advertising-copy-status" aria-live="polite"></span>
+      </section></td></tr>
       <tr><th>事業内容</th><td>歯のホワイトニング・シミュレーションサービスの提供、および歯科医院・ホワイトニングサロン等の情報提供</td></tr>
     </table>
     <p class="note">当サイトは、アフィリエイトプログラムを利用して歯科医院・ホワイトニングサロン等のサービスを紹介する場合があります。掲載内容には正確を期していますが、最新の料金・サービス内容は各店舗の公式サイトにてご確認ください。</p>
     <nav class="page-links" aria-label="関連ページ"><a href="/editorial-policy.html" onclick="gtag('event','editorial_policy_click',{source_page:'about',placement:'footer'})">掲載・比較ポリシー</a><a href="/privacy.html">プライバシーポリシー</a><a href="/terms.html">免責事項</a></nav>
   </div>
+  <script>
+    document.getElementById('clinic-advertising-copy').addEventListener('click', async function () {
+      const status = document.getElementById('clinic-advertising-copy-status');
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(document.getElementById('clinic-advertising-email').textContent.trim());
+        status.textContent = 'メールアドレスをコピーしました。';
+      } catch (error) {
+        status.textContent = '上のメールアドレスを選択してコピーしてください。';
+      }
+    });
+  </script>
 </body>
 </html>

@@ -2279,6 +2279,7 @@ export default function WhiteningSimulator() {
             <a href="/terms.html" style={{ color: C.sub }}>免責事項</a>
             <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("footer")} style={{ color: C.sub }}>掲載・比較ポリシー</a>
             <a href="/about.html" style={{ color: C.sub }}>運営者情報</a>
+            <a href="/clinic-contact.html" style={{ color: C.sub }}>歯科医院の先生へ｜広告掲載のご相談</a>
           </div>
           <div style={{ fontSize: 10, color: C.sub, marginTop: 10 }}>© 2026 ハミュレーション</div>
         </div>
