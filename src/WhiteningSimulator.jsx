@@ -227,11 +227,12 @@ const AFFILIATES = [
     areaGroup: "national",
     tag: "オフィス",
     methods: ["office"],
-    price: "1回 ¥2,950(税込)",
+    price: "照射1回 2,950円（税込）",
+    priceNote: "来院時の総額は照射回数で変わります。",
     note: "歯科医師・歯科衛生士による施術 / 初回全額返金保証付",
     reason: "費用を抑えて医療ホワイトニングを始めたい方に",
-    cta: "1回¥2,950〜の料金と予約を見る →",
-    stickyCta: "1回¥2,950〜の料金と予約を見る",
+    cta: "照射1回 2,950円〜の料金と予約を見る →",
+    stickyCta: "照射1回 2,950円〜の料金と予約を見る",
     priority: 1,
     verifiedAt: "2026年7月",
     href: "https://px.a8.net/svt/ejp?a8mat=4B7WD2+DEUMP6+4466+5ZEMQ",
@@ -495,6 +496,94 @@ function applyWhitening(src, dst, intensity, w, h, region) {
   }
 }
 
+// 画面内の割合で実表示を判定。タブ復帰時は古い交差率を使わず、観測し直す。
+function useResultImpression(ref, key, onViewed) {
+  const callback = useRef(onViewed);
+  React.useLayoutEffect(() => { callback.current = onViewed; });
+  React.useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || !key || typeof IntersectionObserver === "undefined") return;
+    let observer;
+    const watch = () => {
+      observer?.disconnect();
+      observer = null;
+      if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+      observer = new IntersectionObserver((entries, current) => {
+        if (current !== observer || document.visibilityState !== "visible" || !document.hasFocus()) return;
+        const entry = entries[entries.length - 1];
+        if (entry?.isIntersecting && entry.intersectionRatio >= 0.35) {
+          current.disconnect();
+          callback.current();
+        }
+      }, { threshold: 0.35 });
+      observer.observe(node);
+    };
+    watch();
+    document.addEventListener("visibilitychange", watch);
+    window.addEventListener("focus", watch);
+    window.addEventListener("blur", watch);
+    return () => {
+      observer?.disconnect();
+      observer = null;
+      document.removeEventListener("visibilitychange", watch);
+      window.removeEventListener("focus", watch);
+      window.removeEventListener("blur", watch);
+    };
+  }, [ref, key]);
+}
+
+// 写真は各サービスの既存紹介素材。店舗の外観・施術結果を示すものではない。
+const UMEDA_SERVICES = [
+  { name: "YC", image: "yc-umeda-interior.png", topic: "施術料金" },
+  { name: "パール", image: "pearl-interior.jpg", topic: "施術料金" },
+  { name: "HAKU", image: "haku-hero.jpg", topic: "無料体験" },
+];
+
+// 画像プレビューの方式とは別に、梅田でどう始めたいかを選ぶ。
+const UMEDA_CHOICES = [
+  { key: "single", label: "費用を抑えて1回試したい", id: "yc-whitening",
+    lead: "まずは気軽に試したい", title: "YCホワイトニング 梅田院",
+    image: "yc-umeda-interior.png", price: "BASIC 1回 2,970円（税込）",
+    reason: "コースを組まず、8分の照射を1回ずつ選べます。" },
+  { key: "consult", label: "じっくり相談してから受けたい", id: "pearl-whitening",
+    lead: "じっくり相談して決めたい", title: "パールホワイトニング 梅田院",
+    image: "pearl-interior.jpg", price: "初回オフィス 19,800円（税込）",
+    reason: "初回は施術の前に、30分のカウンセリングがあります。" },
+  { key: "private", label: "個室で自分で照射したい", id: "haku-whitening",
+    lead: "人目を気にせず通いたい", title: "HAKU 大阪梅田店",
+    image: "haku-hero.jpg", price: "初回のオンライン相談は無料",
+    reason: "店舗の個室でセルフ照射。初回は利用説明で、医療ジェルには診療・処方が必要です。月額・解約条件は店舗でご確認ください。" },
+  { key: "at_home", label: "自宅でマウスピースを使いたい", id: "pearl-whitening",
+    lead: "自宅で自分のペースで続けたい", title: "パールホワイトニング 梅田院",
+    image: "pearl-interior.jpg", price: "ホーム 39,270円（税込）",
+    reason: "上下のマウスピースと、12日分のジェルがセットです。" },
+];
+
+function UmedaSummary({ method, compact = false }) {
+  return (
+    <div style={{ marginBottom: compact ? 14 : 22 }}>
+      {method !== "office" && (
+        <p style={{ margin: "0 0 16px", color: "var(--text-muted)" }}>選んだ方式以外も含む3社です。</p>
+      )}
+      <ul className={compact ? "hm-umeda hm-umeda-compact" : "hm-umeda"}>
+        {UMEDA_SERVICES.map(({ name, image, topic }) => (
+          <li key={name}>
+            <img src={"/img/clinic-official/" + image} alt="" />
+            <strong>{name}</strong>
+            <span>{topic}</span>
+          </li>
+        ))}
+      </ul>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: compact ? 12 : 22, color: "var(--text-muted)" }}>
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" />
+        </svg>
+        駅からのアクセスも比較
+      </div>
+    </div>
+  );
+}
+
 export default function WhiteningSimulator() {
   const [screen, setScreen] = useState("home"); // home | sim
   const [imgSrc, setImgSrc] = useState(null);
@@ -512,11 +601,10 @@ export default function WhiteningSimulator() {
   const [detectMsg, setDetectMsg] = useState(""); // 自動検出の結果メッセージ
   const [offerCardVisible, setOfferCardVisible] = useState(true); // 結果オファーカードが表示域にあるか(固定CTA制御)
   const [timing, setTiming] = useState(null); // Phase2-1: いつまでに白くしたいか(2w | 1-3m | undecided)
-  const [areaPreference, setAreaPreference] = useState(null); // ginza | other_or_undecided
+  const [areaPreference, setAreaPreference] = useState(null); // ginza | osaka_umeda | other_or_undecided
+  const [umedaChoice, setUmedaChoice] = useState(null);
+  const resultHeadingRef = useRef(null);
   const [clinicPromptVisible, setClinicPromptVisible] = useState(false);
-  const [clinicPromptSuppressed, setClinicPromptSuppressed] = useState(
-    () => CLINIC_PROMPT_CONFIG.enabled && Boolean(getPromptSessionValue("shown") || getPromptSessionValue("acted"))
-  );
   const [clinicPromptInline, setClinicPromptInline] = useState(false);
   const [, setPromptEngagement] = useState({ activeSeconds: 0, interactionCount: 0, eligible: false });
 
@@ -528,8 +616,13 @@ export default function WhiteningSimulator() {
   const userMovedRef = useRef(false); // 検出完了前にユーザーが枠を動かしたか
   const detectSeqRef = useRef(0); // 画像切替時に古い検出結果を破棄するための連番
   const resultViewedRef = useRef(false); // sim_result_view を1セッション1回に
-  const impressedOfferRef = useRef(null); // 主推奨の offer_impression をオファーごと1回に
-  const offerCardRef = useRef(null); // 結果オファーカードの可視監視用
+  const impressedOffers = useRef(new Set());
+  const areaGuideRef = useRef(null);
+  const viewedAreaGuides = useRef(new Set());
+  const primaryCardRef = useRef(null);
+  const promptElementRef = useRef(null);
+  const promptViewedRef = useRef(false);
+  const offerCardRef = useRef(null); // 2問と候補全体の可視監視用
   const selfCareOfferRef = useRef(null);
   const selfCareOfferImpressedRef = useRef(false);
   const autoEntryStartedRef = useRef(false); // URLパラメータ付き導線での二重起動を防止
@@ -572,12 +665,31 @@ export default function WhiteningSimulator() {
     if (am !== bm) return am - bm;
     return (a.priority ?? 99) - (b.priority ?? 99);
   });
+  const resultOpen = screen === "sim" && editMode === "compare" && Boolean(imgSrc);
   const isGinzaUrgent = method === "office" && timing === "2w" && areaPreference === "ginza";
   const isOsaka = areaPreference === "osaka_umeda";
+  const pick = isOsaka && UMEDA_CHOICES.find(item => item.key === umedaChoice);
+  const pickedOffer = pick && AFFILIATES.find(item => item.offerId === pick.id);
+  const answersComplete = isOsaka ? Boolean(pick) : Boolean(timing && areaPreference);
+  // ホーム単独の地域適合を確認できない場合は、銀座のデュアルや大阪限定院に直送しない。
+  const isHomeGuide = !isOsaka && method === "home";
+  const homeGuideUrl = "/whitening/home-price.html";
+  const homeGuideLabel = "ホームの費用・追加費用を見る";
+  const comparisonOnly = isOsaka || isHomeGuide;
+  const showGinzaGuide = resultOpen && areaPreference === "ginza" && method === "office"
+    && [null, "undecided", "1-3m"].includes(timing);
+  const osakaTitle = "大阪・梅田｜初回の違いは？";
+  const osakaCta = "梅田3社の初回費用・内容を比較 →";
+  const areaGuideParams = (placement) => ({
+    source_page: "simulator", placement, method, timing: timing ?? "unknown",
+    area_group: areaPreference,
+    ...(areaPreference === "ginza" ? { offer_id: "white-meister" } : {}),
+  });
   const osakaComparisonUrl = "/whitening/price.html?hm_from=result_area_comparison#osaka-umeda";
   const trackOsakaComparison = (placement) => {
     suppressClinicPrompt("continue_simulation");
-    track("to_price_page", { source_page: "simulator", placement, target_page: "price", area_group: "osaka_umeda", method, timing });
+    clearPromptOrigin();
+    track("to_price_page", { ...areaGuideParams(placement), target_page: "price" });
   };
   const recommendationRule = isGinzaUrgent ? "ginza_urgent" : "default";
   const whiteMeisterOffer = AFFILIATES.find((offer) => offer.offerId === "white-meister");
@@ -592,9 +704,10 @@ export default function WhiteningSimulator() {
   const recMatched = recommendedOffer.methods.includes(method); // 選択方式と一致するか
   const primaryHeading = isGinzaUrgent ? "銀座で、短期間に始めたい方へ" : (recMatched ? "この白さを目指すなら" : "もっと白さを目指したいなら");
   const primaryRecommendationText = isGinzaUrgent
-    ? "通院1回で完結するデュアルホワイトニングの案内があります。料金・予約条件は公式サイトでご確認ください。"
+    ? "通院1回＋自宅ケア。予約条件は公式サイトでご確認ください。"
     : recommendedOffer.reason;
-  const primaryCta = isGinzaUrgent ? "公式で料金・Web予約を確認する" : recommendedOffer.cta;
+  const primaryCta = isGinzaUrgent || recommendedOffer.offerId === "star-whitening"
+    ? "公式で料金・Web予約を確認" : recommendedOffer.cta;
   const primaryStickyCta = isGinzaUrgent ? "公式で料金・Web予約を確認する" : `${recommendedOffer.stickyCta} →`;
   const selectedAreaGroup = areaPreference || "other_or_undecided";
   const offerParams = (offer, offerPlacement, alternativeRank = null) => ({
@@ -643,13 +756,23 @@ export default function WhiteningSimulator() {
     });
   };
 
-  /* ---------- Phase2-1: 希望時期の1問マッチング ----------
-     時期に応じて推奨方式・文言を出し分ける。2週間以内は「少ない回数で変化を感じやすい」
-     歯科医院のオフィスへ寄せる。1〜3ヶ月はホームも案内(※ホーム案件は未提携のため
-     空振りリンクは作らず、当面はオフィス案件を提示しつつ文言で補足)。 */
+  // 最後の未回答項目を選んだときだけ、同じ画面で候補へ案内する。
+  // 回答の修正や写真の再調整ではスクロール位置を変えない。
+  const revealRecommendations = () => {
+    requestAnimationFrame(() => {
+      const heading = resultHeadingRef.current;
+      if (!heading) return;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    });
+  };
   const selectTiming = (t) => {
     const didChange = timing !== t;
     setTiming(t);
+    if (!timing && areaPreference) revealRecommendations();
     const nextMethod = t === "2w" && method !== "office" ? "office" : method;
     if (nextMethod !== method) setMethod(nextMethod);
     if (didChange) notePromptInteraction();
@@ -658,10 +781,14 @@ export default function WhiteningSimulator() {
   const selectAreaPreference = (nextArea) => {
     const didChange = areaPreference !== nextArea;
     setAreaPreference(nextArea);
+    if (didChange && (isOsaka || nextArea === "osaka_umeda")) {
+      setTiming(null);
+      setUmedaChoice(null);
+    } else if (!areaPreference && timing) revealRecommendations();
     if (didChange) notePromptInteraction();
     track("whiteness_area_selected", {
       area_group: nextArea,
-      timing,
+      timing: nextArea === "osaka_umeda" ? null : timing,
       method,
       variant: OFFER_VARIANT,
       source_page: "simulator",
@@ -676,8 +803,10 @@ export default function WhiteningSimulator() {
     : areaPreference === "other_or_undecided" ? "other_or_undecided" : "unknown";
   const promptIsConcrete = Boolean(isGinzaUrgent && whiteMeisterOffer);
   const promptOffer = promptIsConcrete ? whiteMeisterOffer : null;
+  const promptType = promptOffer ? "clinic_detail" : isHomeGuide ? "home_price" : "price_area_compare";
   const promptDestination = promptOffer
     ? `${promptOffer.page}?hm_from=result_engagement_prompt&hm_prompt=${CLINIC_PROMPT_CONFIG.version}`
+    : isHomeGuide ? `${homeGuideUrl}?hm_from=result_engagement_prompt&hm_prompt=${CLINIC_PROMPT_CONFIG.version}`
     : `/whitening/price.html?hm_from=result_engagement_prompt&hm_prompt=${CLINIC_PROMPT_CONFIG.version}#${isOsaka ? "osaka-umeda" : "locations"}`;
   const promptPayload = (extra = {}) => ({
     source_page: "simulator",
@@ -685,6 +814,7 @@ export default function WhiteningSimulator() {
     entry_point: entryContextRef.current.entry_point,
     funnel_version: FUNNEL_VERSION,
     prompt_version: CLINIC_PROMPT_CONFIG.version,
+    ...(clinicPromptVisible ? { prompt_display: clinicPromptInline ? "inline" : "fixed" } : {}),
     trigger_rule: CLINIC_PROMPT_CONFIG.triggerRule,
     interaction_count: clinicPromptRef.current.interactionCount,
     active_result_seconds: Math.floor(clinicPromptRef.current.activeMs / 1000),
@@ -699,9 +829,8 @@ export default function WhiteningSimulator() {
     const wasVisible = clinicPromptVisible;
     clinicPromptSuppressedRef.current = true;
     setPromptSessionValue("acted");
-    setClinicPromptSuppressed(true);
     setClinicPromptVisible(false);
-    if (trackDismiss && wasVisible) {
+    if (trackDismiss && wasVisible && promptViewedRef.current) {
       track("clinic_prompt_dismiss", promptPayload({ close_reason: reason }));
       if (typeof window !== "undefined" && typeof window.clarity === "function") window.clarity("event", "clinic_prompt_dismiss");
     }
@@ -717,6 +846,8 @@ export default function WhiteningSimulator() {
     if (CLINIC_PROMPT_CONFIG.enabled) clinicPromptLastActivityRef.current = promptNow();
   };
   const resetPromptForImage = () => {
+    impressedOffers.current.clear();
+    viewedAreaGuides.current.clear();
     if (!CLINIC_PROMPT_CONFIG.enabled) return;
     clinicPromptRef.current = { activeMs: 0, interactionCount: 0, eligible: false, lastActiveAt: null };
     clinicPromptLastActivityRef.current = promptNow();
@@ -730,14 +861,50 @@ export default function WhiteningSimulator() {
   const continueSimulationFromPrompt = () => suppressClinicPrompt("continue_simulation", { trackDismiss: true });
   const selectPromptDestination = () => {
     track("clinic_prompt_click", promptPayload({
-      destination_type: promptOffer ? "clinic_detail" : "price_area_compare",
+      destination_type: promptType,
       click_target: "primary",
     }));
     if (typeof window !== "undefined" && typeof window.clarity === "function") window.clarity("event", "clinic_prompt_click");
     clinicPromptSuppressedRef.current = true;
     setPromptSessionValue("acted");
-    setClinicPromptSuppressed(true);
     setClinicPromptVisible(false);
+    if (isHomeGuide) trackHomeGuide(CLINIC_PROMPT_CONFIG.originPlacement);
+  };
+  const clearPromptOrigin = () => {
+    try { window.sessionStorage.removeItem(promptStorageKey("origin")); } catch { /* storage disabled */ }
+  };
+  const trackHomeGuide = (placement) => {
+    if (placement !== CLINIC_PROMPT_CONFIG.originPlacement) {
+      suppressClinicPrompt("continue_simulation");
+      clearPromptOrigin();
+    }
+    track("to_home_price", { source_page: "simulator", method: "home", placement, target_page: "home_price" });
+  };
+  const renderDetailLink = (offer, placement, ginzaMenu = false) => {
+    if (!offer?.page) return null;
+    const label = "料金の内訳・アクセスを見る →";
+    return (
+      <a href={ginzaMenu ? offer.page + "#menus" : offer.page}
+        ref={ginzaMenu ? areaGuideRef : null}
+        onClick={() => {
+          suppressClinicPrompt("continue_simulation");
+          clearPromptOrigin();
+          track("clinic_detail_view", ginzaMenu ? areaGuideParams(placement)
+            : { source_page: "simulator", offer_id: offer.offerId, placement, method });
+          if (typeof window.clarity === "function") window.clarity("event", "clinic_detail_view");
+        }}
+        aria-label={ginzaMenu ? undefined : offer.name + "｜料金の内訳・アクセスを見る"}
+        className={ginzaMenu ? "hm-result-detail hm-result-ginza" : "hm-result-detail"}
+        style={ginzaMenu ? (showGinzaGuide ? { marginBottom: 28 } : { marginTop: 20 }) : undefined}
+      >
+        {ginzaMenu ? <>
+          <img src="/img/wm-interior-02.jpg" alt="" width="96" height="80" />
+          <span style={{ color: C.ink }}>銀座｜ホワイトマイスター
+            <span style={{ color: "var(--link)" }}>初回メニューと料金 →</span>
+          </span>
+        </> : label}
+      </a>
+    );
   };
   const timingNote =
     timing === "2w" ? "お急ぎなら、少ない回数で変化を感じやすい歯科医院のオフィスホワイトニングがおすすめです。"
@@ -770,7 +937,7 @@ export default function WhiteningSimulator() {
     applyWhitening(before, after, intensity, w, h, mouth);
     const ac = document.createElement("canvas"); ac.width = w; ac.height = h;
     ac.getContext("2d").putImageData(after, 0, 0);
-    const half = Math.round(w / 2);
+    const half = Math.round(w * mouth.cx);
     ctx.drawImage(ac, half, 0, w - half, h, half, 0, w - half, h);
     ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(half - 1, 0, 2, h);
 
@@ -872,6 +1039,11 @@ export default function WhiteningSimulator() {
     }
 
     const updateActivity = () => { clinicPromptLastActivityRef.current = promptNow(); };
+    // 背景タブではタイマーが停止することがある。復帰時に非表示時間を加算しない。
+    const resetActiveClock = () => {
+      clinicPromptRef.current.lastActiveAt = null;
+      updateActivity();
+    };
     const tick = () => {
       const now = promptNow();
       const state = clinicPromptRef.current;
@@ -885,7 +1057,7 @@ export default function WhiteningSimulator() {
           state.lastActiveAt = now;
         }
       } else {
-        state.lastActiveAt = now;
+        state.lastActiveAt = null;
         return;
       }
 
@@ -913,28 +1085,23 @@ export default function WhiteningSimulator() {
         const useInline = typeof window !== "undefined" && (window.innerWidth < 390 || window.innerHeight < 650);
         clinicPromptShownRef.current = true;
         setPromptSessionValue("shown");
-        // 表示中だけでなく、一度表示した同一タブでは既存の固定CTAも出さない。
+        // 同一タブでは再掲しない。表示計測と追従ボタンの表示可否は別に判定。
         clinicPromptSuppressedRef.current = true;
-        setClinicPromptSuppressed(true);
         setClinicPromptInline(useInline);
         setClinicPromptVisible(true);
-        track("clinic_prompt_view", promptPayload({
-          destination_type: promptOffer ? "clinic_detail" : "price_area_compare",
-        }));
-        if (typeof window !== "undefined" && typeof window.clarity === "function") window.clarity("event", "clinic_prompt_view");
-        if (promptOffer && !clinicPromptOfferImpressionRef.current) {
-          clinicPromptOfferImpressionRef.current = true;
-          track("offer_impression", offerParams(promptOffer, CLINIC_PROMPT_CONFIG.originPlacement));
-        }
       }
     };
     const timer = window.setInterval(tick, 250);
     window.addEventListener("scroll", updateActivity, { passive: true });
-    document.addEventListener("visibilitychange", updateActivity);
+    document.addEventListener("visibilitychange", resetActiveClock);
+    window.addEventListener("blur", resetActiveClock);
+    window.addEventListener("focus", resetActiveClock);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("scroll", updateActivity);
-      document.removeEventListener("visibilitychange", updateActivity);
+      document.removeEventListener("visibilitychange", resetActiveClock);
+      window.removeEventListener("blur", resetActiveClock);
+      window.removeEventListener("focus", resetActiveClock);
     };
   }, [screen, editMode, imgSrc, cameraOn, detecting, imgStatus, offerCardVisible, clinicPromptVisible, method, timing, areaPreference, promptOffer]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1023,21 +1190,47 @@ export default function WhiteningSimulator() {
     };
   }, [screen, simIntent]);
 
-  // オファーカードの可視監視: 初回可視でimpression(オファーごと1回)、画面外なら固定CTA表示
+  const showPrompt = resultOpen && clinicPromptVisible && (clinicPromptInline || !offerCardVisible);
+  const showSticky = resultOpen && !offerCardVisible && !clinicPromptVisible;
+
+  // 回答欄から代替候補まで固定表示を重ねない。広告の実表示は各要素で別に判定。
   useEffect(() => {
     const el = offerCardRef.current;
-    if (!el || editMode !== "compare") return;
+    if (!resultOpen || !el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((entries) => {
-      const e = entries[0];
-      setOfferCardVisible(e.isIntersecting);
-      if (!isOsaka && e.isIntersecting && impressedOfferRef.current !== recommendedOffer.offerId) {
-        impressedOfferRef.current = recommendedOffer.offerId;
-        track("offer_impression", offerParams(recommendedOffer, "result_primary"));
-      }
-    }, { threshold: 0.35 });
+      setOfferCardVisible(entries[entries.length - 1].isIntersecting);
+    });
     io.observe(el);
     return () => io.disconnect();
-  }, [editMode, imgSrc, recommendedOffer.offerId, isOsaka]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resultOpen]);
+
+  // 監視対象はリンク自体。選択変更時は監視を更新し、同じ写真・地域・位置では再送しない。
+  const guidePlacement = showGinzaGuide ? "result_ginza_detail" : "result_primary";
+  const guideKey = resultOpen && (showGinzaGuide || isGinzaUrgent || isOsaka)
+    ? areaPreference + ":" + guidePlacement : null;
+  useResultImpression(areaGuideRef, guideKey && [guideKey, method, timing].join(":"), () => {
+    if (viewedAreaGuides.current.has(guideKey)) return;
+    viewedAreaGuides.current.add(guideKey);
+    track("result_area_guide_view", areaGuideParams(guidePlacement));
+  });
+
+  useResultImpression(primaryCardRef, resultOpen && !comparisonOnly && recommendedOffer.offerId, () => {
+    if (impressedOffers.current.has(recommendedOffer.offerId)) return;
+    impressedOffers.current.add(recommendedOffer.offerId);
+    track("offer_impression", offerParams(recommendedOffer, "result_primary"));
+  });
+
+  useResultImpression(promptElementRef, showPrompt && promptType, () => {
+    if (!promptViewedRef.current) {
+      promptViewedRef.current = true;
+      track("clinic_prompt_view", promptPayload({ destination_type: promptType }));
+      if (typeof window.clarity === "function") window.clarity("event", "clinic_prompt_view");
+    }
+    if (promptOffer && !clinicPromptOfferImpressionRef.current) {
+      clinicPromptOfferImpressionRef.current = true;
+      track("offer_impression", offerParams(promptOffer, CLINIC_PROMPT_CONFIG.originPlacement));
+    }
+  });
 
   // 補足枠は他のおすすめ表示とは別に、実際に画面内へ入ったときだけ記録する。
   useEffect(() => {
@@ -1341,22 +1534,22 @@ export default function WhiteningSimulator() {
   };
 
   const renderClinicPrompt = (inline = false) => {
-    if (!CLINIC_PROMPT_CONFIG.enabled || !clinicPromptVisible) return null;
+    if (!CLINIC_PROMPT_CONFIG.enabled || !showPrompt) return null;
     const isSelf = method === "self";
-    const title = isOsaka ? "大阪・梅田の料金と初回条件を比べる" : promptOffer
-      ? "選んだ条件に近い歯科医院のご案内"
+    const title = isHomeGuide ? "ホームの費用" : isOsaka ? osakaTitle
       : isSelf ? "歯科医院でのホワイトニングも比較しますか？" : "通える歯科医院・料金を見てみませんか？";
-    const body = isOsaka ? "YC・パール・HAKUの店舗情報と予約前の条件を確認できます。" : promptOffer
-      ? "選択中の条件に近い医院として、料金や予約前の確認事項を個別ページでご案内します。"
+    const body = isHomeGuide ? "マウスピースや薬剤の費用、追加購入の条件を確認できます。"
       : isSelf
         ? "セルフケアと、歯科医院で行う方式の違い・料金を、通えるエリアから確認できます。"
-        : "料金、方式、通えるエリアを並べて、候補を探せます。";
+        : "通えるエリアから初回料金・アクセス・予約条件を比較できます。";
     return (
       <aside
         aria-live="polite"
+        ref={promptElementRef}
         aria-label="歯科医院・料金のご案内"
+        className="hm-results"
         style={{
-          ...(inline ? { marginTop: 18 } : { position: "fixed", left: 12, right: 12, bottom: "calc(12px + env(safe-area-inset-bottom))", zIndex: 60 }),
+          ...(inline ? { marginTop: 18 } : { position: "fixed", left: 12, right: 12, bottom: "calc(12px + env(safe-area-inset-bottom))", zIndex: 60, maxHeight: "65dvh", overflowY: "auto", boxSizing: "border-box" }),
           maxWidth: 420,
           margin: inline ? "18px auto 0" : "0 auto",
           background: C.card,
@@ -1375,28 +1568,26 @@ export default function WhiteningSimulator() {
         >
           ×
         </button>
-        <div style={{ fontSize: 11.5, fontWeight: 800, color: C.goldDark, margin: "0 42px 8px 0", lineHeight: 1.55 }}>広告（アフィリエイト広告を含みます）</div>
-        <h2 style={{ fontFamily: SERIF, fontSize: 17, lineHeight: 1.5, margin: "0 0 7px", paddingRight: 22 }}>{title}</h2>
-        <p style={{ fontSize: 12, lineHeight: 1.7, color: C.sub, margin: "0 0 10px" }}>{body}</p>
-        {promptOffer && (
-          <div style={{ border: `1px solid ${C.line}`, background: C.champagne, borderRadius: 10, padding: "10px 11px", marginBottom: 10 }}>
-            <div style={{ fontSize: 13, fontWeight: 900 }}>{promptOffer.name}</div>
-            <div style={{ fontSize: 11, color: C.sub, marginTop: 3 }}>対象エリア：東京・銀座 ／ オフィス・ホームを組み合わせたデュアルの案内</div>
-            <div style={{ fontSize: 11, color: C.ink, marginTop: 5 }}>個別ページで料金・予約前の確認事項をご覧いただけます。</div>
+        <div style={{ fontSize: ".875rem", color: "var(--text-muted)", margin: "0 38px 10px 0" }}>広告（アフィリエイト広告を含みます）</div>
+        <h2 className="hm-result-heading">{promptOffer ? promptOffer.name : title}</h2>
+        {isOsaka ? <UmedaSummary method={method} compact /> : promptOffer ? (
+          <div style={{ marginBottom: 16 }}>
+            <div>東京・銀座｜通院＋自宅ケア</div>
+            <strong style={{ color: "var(--link)", fontSize: "1.125rem" }}>{promptOffer.price}</strong>
           </div>
-        )}
+        ) : <p style={{ margin: "0 0 16px" }}>{body}</p>}
         <a
           href={promptDestination}
           target="_blank"
           rel="noopener"
           onClick={selectPromptDestination}
-          style={{ display: "block", background: `linear-gradient(135deg, ${C.gold}, ${C.goldDark})`, color: "#fff", borderRadius: 11, padding: "12px 10px", textAlign: "center", textDecoration: "none", fontSize: 13, fontWeight: 900 }}
+          className="hm-result-cta"
         >
-          {isOsaka ? "大阪・梅田の3サービスを比べる" : promptOffer ? "医院の詳細・料金を見る" : "エリア・料金から探す"}
+          {isHomeGuide ? homeGuideLabel : isOsaka ? osakaCta : promptOffer ? "医院の詳細・料金を見る" : "エリア・料金から探す"}
         </a>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 10 }}>
-          <button type="button" onClick={continueSimulationFromPrompt} style={{ border: "none", padding: 0, background: "transparent", color: C.goldDark, fontSize: 11.5, fontWeight: 800, textDecoration: "underline" }}>このままシミュレーションを続ける</button>
-          <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("result_engagement_prompt")} style={{ color: C.sub, fontSize: 10.5, fontWeight: 700 }}>掲載・比較ポリシー</a>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0 10px", marginTop: 8 }}>
+          <button type="button" onClick={continueSimulationFromPrompt} style={{ border: "none", padding: 0, minHeight: 44, background: "transparent", color: "var(--link)", fontSize: "1rem", fontWeight: 700, textDecoration: "underline" }}>シミュレーターに戻る</button>
+          <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("result_engagement_prompt")} style={{ color: "var(--text-muted)", fontSize: ".875rem", padding: "10px 0" }}>掲載・比較ポリシー</a>
         </div>
       </aside>
     );
@@ -1410,6 +1601,46 @@ export default function WhiteningSimulator() {
       <style>{`
         button { cursor: pointer; font-family: inherit; }
         button:focus-visible { outline: 3px solid ${C.goldLight}; outline-offset: 2px; }
+        .hm-results { --text-muted: #5e544a; --link: #795019; color: ${C.ink}; font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
+        .hm-results :is(button, a):focus-visible { outline: 3px solid #704812; outline-offset: 3px; }
+        .hm-match { margin: 10px 0 44px; padding: 16px 0 0; border-top: 1px solid #dfd3bf; }
+        .hm-match-title { margin: 0 0 18px; text-align: center; line-height: 1.45; font-size: 1.375rem; }
+        .hm-match-title span { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 6px; color: var(--link); font-size: 1rem; }
+        .hm-match-title span::before, .hm-match-title span::after { content: ""; width: 32px; height: 1px; background: #c7a86e; }
+        .hm-question { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 1.125rem; line-height: 1.5; }
+        .hm-question span { display: grid; place-items: center; flex: none; width: 1.75em; height: 1.75em; border-radius: 50%; font-size: 1rem; color: var(--link); background: #f4e7cc; }
+        .hm-question span[data-done=true] { background: #805617; color: white; }
+        .hm-match .hm-choices + .hm-question { margin-top: 18px; }
+        .hm-photo-tools { margin: 26px 0 0; border-top: 1px solid #dfd3bf; }
+        .hm-photo-tools summary { padding: 14px 0; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+        .hm-photo-tools button { background: transparent; border: 1px solid #b49c76; border-radius: 12px; color: var(--link); padding: 12px; min-height: 48px; flex: 1 1 8em; font-size: 1rem; font-weight: 700; }
+        .hm-choices { display: flex; flex-wrap: wrap; gap: 10px; }
+        .hm-choices button { flex: 1 1 5.3em; min-height: 50px; border: 1px solid #ccbda6; background: white; border-radius: 12px; padding: 10px 4px; color: inherit; font-size: 1rem; line-height: 1.5; font-weight: 700; }
+        .hm-choices button[aria-pressed=true] { background: #f9eed7; color: #68420a; border-color: #965e0c; box-shadow: inset 0 0 0 1px #965e0c; }
+        .hm-result-heading { font-size: 1.25rem; line-height: 1.5; margin: 0 0 12px; font-weight: 700; }
+        .hm-result-card { background: #fff; border-radius: 20px; padding: 24px clamp(16px,5vw,32px); box-shadow: 0 5px 24px #5032120a; }
+        .hm-result-cta { display: block; text-align: center; font-size: 1.0625rem; line-height: 1.5; font-weight: 700; padding: 15px 10px; border-radius: 14px; color: #fff; background: #86591e; text-decoration: none; }
+        .hm-result-cta:hover { background: #704812; }
+        .hm-result-detail { color: var(--link); text-underline-offset: 4px; font-weight: 700; font-size: 1rem; display: block; text-align: center; padding: 12px 0; }
+        .hm-result-ginza { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; text-align: left; padding: 4px 0; text-decoration: none; }
+        .hm-result-ginza img { width: clamp(72px, 22vw, 108px); aspect-ratio: 1.2; height: auto; border-radius: 12px; object-fit: cover; }
+        .hm-result-ginza span span { display: block; margin-top: 6px; text-decoration: underline; }
+        .hm-priorities { flex-direction: column; }
+        .hm-priorities button { flex: auto; padding: 11px 14px; display:flex; align-items:center; text-align:left; gap:12px; }
+        .hm-priorities button::before { content:""; flex:none; width:16px; height:16px; border-radius:50%; box-shadow:0 0 0 1px #a08d72; }
+        .hm-priorities button[aria-pressed=true]::before { background:#86591e; border:3px solid white; box-sizing:border-box; }
+        .hm-pick { text-align:center; background:white; padding:0 0 20px; margin:0 0 12px; border-radius:20px; overflow:hidden; }
+        .hm-pick img { width:100%; height:clamp(130px,38vw,210px); object-fit:cover; }
+        .hm-pick h3 { margin:18px 8px 8px; font-size:1.25rem; line-height:1.45; text-wrap:balance; }
+        .hm-pick strong { display:block; color:var(--link); font-size:1.125rem; }
+        .hm-pick p { text-align:left; line-height:1.7; margin:12px 20px 18px; }
+        .hm-pick a { margin:0 16px; padding:15px 8px; color:white; background:#86591e; border-radius:14px; text-decoration:none; }
+        .hm-umeda { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr)); gap: 16px 12px; list-style: none; padding: 0; margin: 0; text-align: center; line-height: 1.5; }
+        .hm-umeda img { display: block; width: 100%; height: clamp(76px, 21vw, 112px); object-fit: cover; border-radius: 12px; margin: 0 0 10px; }
+        .hm-umeda strong { display: block; font-size: 1.125rem; }
+        .hm-umeda span { display: block; color: var(--link); font-weight: 700; margin-top: 4px; }
+        .hm-umeda-compact img { height: 54px; margin-bottom: 6px; }
+        .hm-umeda-compact span { font-size: .9375rem; }
         .hm-container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
         .hm-hero { display: grid; grid-template-areas: 'copy' 'visual' 'action'; gap: 14px; padding: 24px 0 30px; }
         .hm-hero-copy { grid-area: copy; }
@@ -1843,7 +2074,7 @@ export default function WhiteningSimulator() {
                     <div style={{ position: "absolute", top: 10, left: 10, fontSize: 10, fontWeight: 900, background: "rgba(43,36,26,0.55)", color: "#fff", borderRadius: 6, padding: "4px 8px" }}>BEFORE</div>
                     <div style={{ position: "absolute", top: 10, right: 10, fontSize: 10, fontWeight: 900, background: C.gold, color: "#fff", borderRadius: 6, padding: "4px 8px" }}>AFTER</div>
                     <div style={{ position: "absolute", top: 0, bottom: 0, left: `${split * 100}%`, width: 0 }}>
-                      <div style={{ position: "absolute", top: "50%", left: -16, width: 32, height: 32, borderRadius: 999, background: "#fff", boxShadow: "0 2px 8px rgba(0,0,0,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, transform: "translateY(-50%)" }}>⇔</div>
+                      <div style={{ position: "absolute", top: mouth.cy < 0.5 ? "76%" : "24%", left: -16, width: 32, height: 32, borderRadius: 999, background: "#fff", boxShadow: "0 2px 8px rgba(0,0,0,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, transform: "translateY(-50%)" }}>⇔</div>
                     </div>
                   </>
                 )}
@@ -1866,6 +2097,10 @@ export default function WhiteningSimulator() {
                   />
                   <button
                     onClick={() => {
+                      // 確認済みの範囲を基準に比較を開始し、後から検出結果で上書きしない。
+                      userMovedRef.current = true;
+                      splitRef.current = mouth.cx;
+                      setSplit(mouth.cx);
                       setEditMode("compare");
                       track("sim_compare", {
                         ...entryContextRef.current, method, sessions, source_page: "simulator",
@@ -1878,206 +2113,186 @@ export default function WhiteningSimulator() {
                 </div>
               )}
               {editMode === "compare" && (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                  <label htmlFor="hm-photo-input-2" style={{ fontSize: 12, color: C.goldDark, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                  <label htmlFor="hm-photo-input-2" style={{ fontSize: 16, padding: "12px 0", color: "#795019", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
                     写真を変更
                   </label>
                   <input id="hm-photo-input-2" type="file" accept="image/*" onChange={onFile} style={SR_ONLY} />
-                  <button onClick={() => setEditMode("area")} style={{ background: "none", border: `1.5px solid ${C.gold}`, color: C.goldDark, fontWeight: 700, fontSize: 11, borderRadius: 999, padding: "5px 12px" }}>
-                    範囲を調整し直す
+                  <button onClick={() => setEditMode("area")} style={{ background: "none", border: `1.5px solid ${C.gold}`, color: "#795019", fontWeight: 700, fontSize: 16, borderRadius: 12, padding: "11px 16px" }}>
+                    範囲を調整
                   </button>
-                  <span style={{ fontSize: 11, color: C.sub }}>スライダーで比較</span>
                 </div>
               )}
               {imgStatus && <div style={{ fontSize: 12, color: "#B4452F", marginTop: 8, lineHeight: 1.6 }}>{imgStatus}</div>}
 
-              {/* ---------- Phase2-2: 結果の保存・シェア ---------- */}
               {editMode === "compare" && (
-                <div style={{ marginTop: 12, background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: "12px 14px" }}>
-                  <div style={{ fontSize: 12, fontWeight: 900, marginBottom: 8 }}>結果を保存・シェア</div>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button onClick={saveResultImage} style={{ flex: 1, border: `1.5px solid ${C.gold}`, background: C.card, color: C.goldDark, fontWeight: 900, fontSize: 13, borderRadius: 12, padding: "11px 0" }}>
-                      📥 画像を保存
-                    </button>
-                    <button onClick={shareResultImage} style={{ flex: 1, border: "none", background: `linear-gradient(135deg, ${C.gold}, ${C.goldDark})`, color: "#fff", fontWeight: 900, fontSize: 13, borderRadius: 12, padding: "11px 0" }}>
-                      🔗 シェアする
-                    </button>
-                  </div>
-                  <div style={{ fontSize: 9.5, color: C.sub, marginTop: 8, lineHeight: 1.6 }}>
-                    画像には「イメージであり効果を保証しません」の注記とロゴ・URLが入ります。家族や友人への相談にもお使いいただけます。
-                  </div>
-                </div>
-              )}
-
-              {/* ---------- Phase2-1: 希望時期の1問マッチング ---------- */}
-              {editMode === "compare" && (
-                <div style={{ marginTop: 18 }}>
-                  <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 8 }}>いつ頃までに白くしたいですか?</div>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    {[
-                      { key: "2w", label: "2週間以内", desc: "イベントが近い" },
-                      { key: "1-3m", label: "1〜3ヶ月", desc: "じっくり派" },
-                      { key: "undecided", label: "まだ未定", desc: "様子見" },
-                    ].map((t) => (
-                      <button
-                        key={t.key}
-                        onClick={() => selectTiming(t.key)}
-                        style={{
-                          flex: 1, borderRadius: 12, padding: "9px 4px",
-                          border: timing === t.key ? `2px solid ${C.gold}` : `1.5px solid ${C.line}`,
-                          background: timing === t.key ? C.champagne : C.card, textAlign: "center",
-                        }}
-                      >
-                        <span style={{ display: "block", fontWeight: 900, fontSize: 12.5, color: timing === t.key ? C.goldDark : C.ink }}>{t.label}</span>
-                        <span style={{ display: "block", fontSize: 9.5, color: C.sub, marginTop: 2 }}>{t.desc}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div style={{ marginTop: 15 }}>
-                    <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 8 }}>通いやすいエリアはありますか？</div>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+                <div className="hm-results" ref={offerCardRef} style={{ marginBottom: 36 }}>
+                  <section className="hm-match" aria-labelledby="hm-match-title">
+                    <h2 className="hm-match-title" id="hm-match-title">
+                      <span>2問でわかる</span>あなたに合うホワイトニング
+                    </h2>
+                    <h3 className="hm-question" id="hm-area">
+                      <span data-done={Boolean(areaPreference)} aria-hidden="true">{areaPreference ? "✓" : "1"}</span>
+                      通いやすいエリアは？
+                    </h3>
+                    <div className="hm-choices" role="group" aria-labelledby="hm-area">
                       {[
-                        { key: "ginza", label: "東京・銀座に行ける" },
-                        { key: "osaka_umeda", label: "大阪・梅田に行ける" },
-                        { key: "other_or_undecided", label: "その他のエリア／未定" },
+                        { key: "ginza", label: "東京・銀座" },
+                        { key: "osaka_umeda", label: "大阪・梅田" },
+                        { key: "other_or_undecided", label: "その他・未定" },
                       ].map((option) => (
-                        <button
-                          key={option.key}
-                          onClick={() => selectAreaPreference(option.key)}
-                          style={{
-                            minHeight: 50, borderRadius: 12, padding: "9px 8px",
-                            border: areaPreference === option.key ? `2px solid ${C.gold}` : `1.5px solid ${C.line}`,
-                            background: areaPreference === option.key ? C.champagne : C.card,
-                            color: areaPreference === option.key ? C.goldDark : C.ink,
-                            fontSize: 12, fontWeight: 900, lineHeight: 1.45,
-                          }}
-                        >
+                        <button key={option.key} aria-pressed={areaPreference === option.key}
+                          onClick={() => selectAreaPreference(option.key)}>
                           {option.label}
                         </button>
                       ))}
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ---------- 結果直下オファー: 主推奨1件 + 代替2件 ---------- */}
-              {editMode === "compare" && (
-                <div ref={offerCardRef} style={{ marginTop: 18 }}>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
-                    <h3 style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, margin: 0 }}>
-                      {isOsaka ? "大阪・梅田で探す" : primaryHeading}
+                    {isOsaka ? <>
+                      <h3 className="hm-question" id="hm-priority">
+                        <span data-done={Boolean(pick)} aria-hidden="true">{pick ? "✓" : "2"}</span>
+                        梅田で、どう始めたいですか？
+                      </h3>
+                      <div className="hm-choices hm-priorities" role="group" aria-labelledby="hm-priority">
+                        {UMEDA_CHOICES.map(choice => (
+                          <button key={choice.key} aria-pressed={umedaChoice === choice.key}
+                            onClick={() => {
+                              if (umedaChoice !== choice.key) notePromptInteraction();
+                              setUmedaChoice(choice.key);
+                              revealRecommendations();
+                            }}>
+                            {choice.label}
+                          </button>
+                        ))}
+                      </div>
+                    </> : <>
+                    <h3 className="hm-question" id="hm-timing">
+                      <span data-done={Boolean(timing)} aria-hidden="true">{timing ? "✓" : "2"}</span>
+                      いつまでに白くしたいですか？
                     </h3>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "4px 10px", margin: "0 0 10px", padding: "8px 10px", border: `1px solid ${C.line}`, borderRadius: 10, background: C.champagne, color: C.ink, fontSize: 11.5, fontWeight: 700, lineHeight: 1.65 }}>
+                    <div className="hm-choices" role="group" aria-labelledby="hm-timing">
+                      {[
+                        { key: "2w", label: "2週間以内" },
+                        { key: "1-3m", label: "1〜3ヶ月" },
+                        { key: "undecided", label: "まだ未定" },
+                      ].map((t) => (
+                        <button key={t.key} aria-pressed={timing === t.key} onClick={() => selectTiming(t.key)}>
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                    </>}
+                  </section>
+
+                  {/* ---------- 結果直下オファー: 主推奨1件 + 代替2件 ---------- */}
+                  <h2 ref={resultHeadingRef} tabIndex={-1} className="hm-result-heading" style={{ textAlign: "center", fontSize: "1.375rem", marginBottom: 10, scrollMarginTop: 88 }}>
+                    {pick ? <><span style={{color:"var(--link)", fontSize:"1.125rem"}}>{pick.lead}</span><br/>あなたへのおすすめは？</> : isOsaka ? osakaTitle : isHomeGuide ? "自宅で始めるときの費用" : answersComplete && !isGinzaUrgent ? "おすすめのサービス" : primaryHeading}
+                  </h2>
+                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", flexWrap: "wrap", gap: "2px 14px", marginBottom: 24, color: "var(--text-muted)", fontSize: ".875rem" }}>
                     <span>広告（アフィリエイト広告を含みます）</span>
-                    <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("result_offer_disclosure")} style={{ color: C.goldDark, fontWeight: 900, textUnderlineOffset: 2 }}>掲載・比較ポリシー</a>
+                    <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("result_offer_disclosure")} style={{ color: "var(--link)", textUnderlineOffset: 3 }}>掲載・比較ポリシー</a>
                   </div>
-                  {isOsaka ? (
-                    <div style={{ background: C.card, borderRadius: 18, padding: 18, border: `2px solid ${C.gold}` }}>
-                      <p style={{ margin: "0 0 12px", lineHeight: 1.7 }}>YC・パール・HAKUの料金、方式、初回条件を比較できます。</p>
-                      <a href={osakaComparisonUrl} onClick={() => trackOsakaComparison("result_primary")} style={{ display: "block", textAlign: "center", background: C.goldDark, color: "#fff", fontWeight: 900, borderRadius: 14, padding: "14px 12px", textDecoration: "none" }}>大阪・梅田の3サービスの料金と初回条件を比べる</a>
+                  {showGinzaGuide && renderDetailLink(whiteMeisterOffer, guidePlacement, true)}
+                  {comparisonOnly ? (
+                    <div className={isOsaka ? undefined : "hm-result-card"}>
+                      {pick ? (
+                        <article className="hm-pick">
+                          <img src={"/img/clinic-official/" + pick.image} alt="" />
+                          <h3>{pick.title}</h3>
+                          <strong>{pick.price}</strong>
+                          <p>{pick.reason}</p>
+                          {renderDetailLink(pickedOffer, "result_umeda_pick")}
+                        </article>
+                      ) : isOsaka ? <UmedaSummary method={method} /> : (
+                        <p style={{ margin: "0 0 12px", lineHeight: 1.7 }}>
+                          マウスピースと薬剤の初期費用に加えて、薬剤の追加購入や再診の費用も確認しましょう。
+                        </p>
+                      )}
+                      <a ref={isOsaka ? areaGuideRef : null} href={isHomeGuide ? homeGuideUrl : osakaComparisonUrl}
+                        onClick={() => isHomeGuide ? trackHomeGuide("result_primary") : trackOsakaComparison("result_primary")}
+                        className={pick ? "hm-result-detail" : "hm-result-cta"}>
+                        {isHomeGuide ? homeGuideLabel : osakaCta}
+                      </a>
                     </div>
                   ) : <>
                   {!recMatched && (
-                    <p style={{ fontSize: 11.5, color: C.ink, lineHeight: 1.8, margin: "0 0 10px" }}>
+                    <p style={{ fontSize: 16, color: C.ink, lineHeight: 1.8, margin: "0 0 10px" }}>
                       セルフホワイトニングは歯の表面の着色ケアが中心です。歯そのものの色をより明るくしたい場合は、歯科医院のホワイトニングも選択肢になります。
                     </p>
                   )}
-                  {timingNote && (
-                    <p style={{ fontSize: 11.5, color: C.ink, lineHeight: 1.8, margin: "0 0 10px", background: C.champagne, border: `1px solid ${C.goldLight}`, borderRadius: 10, padding: "9px 12px" }}>
+                  {timingNote && !showGinzaGuide && !isGinzaUrgent && (
+                    <p style={{ fontSize: 16, color: C.ink, lineHeight: 1.8, margin: "0 0 10px", background: C.champagne, border: `1px solid ${C.goldLight}`, borderRadius: 10, padding: "9px 12px" }}>
                       {timingNote}
                     </p>
                   )}
-                  <div style={{ background: C.card, borderRadius: 18, padding: 18, border: `2px solid ${C.gold}`, boxShadow: "0 6px 18px rgba(192,145,60,0.15)" }}>
-                    <div style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 900, letterSpacing: 0.9, color: C.goldDark, background: C.champagne, borderRadius: 99, padding: "4px 8px", marginBottom: 10 }}>
-                      BEST MATCH <span aria-hidden>✦</span>
+                  <div ref={primaryCardRef} className="hm-result-card">
+                    <div style={{ color: "var(--link)", fontWeight: 700 }}>{recommendedOffer.tag}</div>
+                    <h4 style={{ fontSize: "1.25rem", lineHeight: 1.5, margin: "4px 0 6px" }}>{recommendedOffer.name}</h4>
+                    <div style={{ color: "var(--text-muted)" }}>{recommendedOffer.area}</div>
+                    {recommendedOffer.offerId !== "star-whitening" && (
+                      <p style={{ margin: "12px 0 0" }}>{primaryRecommendationText}</p>
+                    )}
+                    <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--link)", marginTop: 20 }}>
+                      {offerPriceForMethod(recommendedOffer, method)}
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                      <div>
-                        <div style={{ fontSize: 15, fontWeight: 700 }}>{recommendedOffer.name}</div>
-                        <div style={{ fontSize: 11, color: C.sub, marginTop: 3 }}>{recommendedOffer.area}</div>
-                        <div style={{ fontSize: 12, color: C.goldDark, fontWeight: 700, marginTop: 6, lineHeight: 1.6 }}>{primaryRecommendationText}</div>
-                      </div>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: C.goldDark, background: C.champagne, border: `1px solid ${C.line}`, borderRadius: 8, padding: "4px 8px", height: "fit-content", whiteSpace: "nowrap" }}>{recommendedOffer.tag}</div>
-                    </div>
-                    <div style={{ fontSize: 13.5, fontWeight: 900, color: C.goldDark, marginTop: 12 }}>{offerPriceForMethod(recommendedOffer, method)}</div>
+                    {recommendedOffer.priceNote && <div style={{ marginTop: 4 }}>{recommendedOffer.priceNote}</div>}
                     <a
                       href={recommendedOffer.href}
                       target="_blank"
                       rel="nofollow sponsored noopener"
                       onClick={() => trackOfferClick(recommendedOffer, "result_primary")}
-                      style={{ display: "block", textAlign: "center", marginTop: 12, background: `linear-gradient(135deg, ${C.gold}, ${C.goldDark})`, color: "#fff", fontWeight: 900, fontSize: 14, borderRadius: 14, padding: "14px 0", textDecoration: "none", boxShadow: "0 4px 12px rgba(192,145,60,0.3)" }}
+                      className="hm-result-cta"
+                      style={{ marginTop: 22 }}
                     >
                       {primaryCta}
                     </a>
-                    <div style={{ fontSize: 10, color: C.sub, marginTop: 8, textAlign: "center" }}>公式サイトへ移動します・{recommendedOffer.verifiedAt}確認</div>
+                    <div style={{ fontSize: ".875rem", color: "var(--text-muted)", marginTop: 10, textAlign: "center" }}>{recommendedOffer.verifiedAt}確認</div>
+                    {renderDetailLink(recommendedOffer, "result_primary", resultOpen && isGinzaUrgent)}
                     <img src={recommendedOffer.pixel} alt="" width="1" height="1" style={{ border: 0, position: "absolute", opacity: 0 }} />
                   </div>
 
-                  <div style={{ marginTop: 16 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 8 }}>
-                      <h4 style={{ fontSize: 13, fontWeight: 900, margin: 0 }}>ほかに検討できる候補</h4>
-                      <span style={{ fontSize: 10, color: C.sub }}>条件の近い2件</span>
-                    </div>
-                    <div style={{ display: "grid", gap: 8 }}>
-                      {alternativeOffers.map((offer, index) => {
-                        const matchesMethod = offer.methods.includes(method);
-                        return (
+                  <div style={{ marginTop: 36 }}>
+                    <h4 className="hm-result-heading">ほかの候補</h4>
+                    {alternativeOffers.map((offer, index) => {
+                      const placement = `result_alternative_${index + 1}`;
+                      return (
+                        <div key={offer.offerId} style={{ borderTop: "1px solid #d9cebc", padding: "20px 0 8px" }}>
                           <a
-                            key={offer.offerId}
                             href={offer.href}
                             target="_blank"
                             rel="nofollow sponsored noopener"
-                            onClick={() => trackOfferClick(offer, `result_alternative_${index + 1}`, index + 1)}
-                            style={{ display: "block", position: "relative", background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: "13px 14px", color: C.ink, textDecoration: "none" }}
+                            onClick={() => trackOfferClick(offer, placement, index + 1)}
+                            style={{ display: "block", position: "relative", color: C.ink, textDecoration: "none" }}
                           >
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                              <div style={{ minWidth: 0 }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                                  <span style={{ fontSize: 13, fontWeight: 900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{offer.name}</span>
-                                  <span style={{ flex: "0 0 auto", fontSize: 9.5, fontWeight: 700, color: C.goldDark, background: C.champagne, borderRadius: 6, padding: "2px 6px" }}>{offer.tag}</span>
-                                </div>
-                                <div style={{ fontSize: 10.5, color: C.sub, marginTop: 4 }}>{offer.area}</div>
-                              </div>
-                              <span aria-hidden style={{ flex: "0 0 auto", color: C.goldDark, fontSize: 17 }}>›</span>
+                            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "4px 12px" }}>
+                              <strong style={{ fontSize: "1.125rem" }}>{offer.name}</strong>
+                              <span style={{ color: "var(--link)", fontWeight: 700 }}>公式へ ›</span>
                             </div>
-                            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "3px 8px", marginTop: 9 }}>
-                              <span style={{ fontSize: 12.5, color: C.goldDark, fontWeight: 900 }}>{offerPriceForMethod(offer, method)}</span>
-                              <span style={{ fontSize: 10.5, color: C.sub }}>{matchesMethod ? "選んだ方式に近い候補" : "別の選択肢として"}</span>
-                            </div>
+                            <div style={{ color: "var(--text-muted)", marginTop: 6 }}>{offer.tag}｜{offer.area}</div>
+                            <strong style={{ display: "block", marginTop: 10, color: "var(--link)", fontSize: "1.125rem" }}>{offerPriceForMethod(offer, method)}</strong>
                             <img src={offer.pixel} alt="" width="1" height="1" style={{ border: 0, position: "absolute", opacity: 0 }} />
                           </a>
-                        );
-                      })}
-                    </div>
+                          {renderDetailLink(offer, placement)}
+                        </div>
+                      );
+                    })}
                   </div>
                   </>}
-                  {method === "home" && (
-                    <a
-                      href="/whitening/home-price.html"
-                      onClick={() => track("to_price_page", { source_page: "simulator", placement: "result_home_price", target_page: "home_price", method, timing })}
-                      style={{ display: "block", marginTop: 14, padding: "13px 14px", border: `1px solid ${C.goldLight}`, borderRadius: 14, background: C.champagne, color: C.ink, textDecoration: "none" }}
-                    >
-                      <span style={{ display: "block", color: C.goldDark, fontSize: 9.5, fontWeight: 900, letterSpacing: .9 }}>HOME WHITENING COST GUIDE</span>
-                      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4, fontSize: 12.5, fontWeight: 900 }}><span>ホームホワイトニングの費用・総額の確認ポイントを見る</span><span aria-hidden style={{ color: C.goldDark, fontSize: 17 }}>›</span></span>
-                    </a>
-                  )}
-                  <div style={{ fontSize: 9.5, color: C.sub, marginTop: 8, lineHeight: 1.6 }}>
-                    ※当サイトはアフィリエイト広告を利用しています。最新の料金・対象院は公式サイトをご確認ください。
+                  <div style={{ fontSize: ".875rem", color: "var(--text-muted)", marginTop: 18 }}>
+                    ※アフィリエイト広告を利用しています。最新の料金・対象院は公式サイトでご確認ください。
                   </div>
                 </div>
               )}
 
               {editMode === "compare" && method === "self" && WHITE_MEDICAL_CLEAR.href && (
                 <section ref={selfCareOfferRef} aria-labelledby="self-care-offer-heading" style={{ marginTop: 22, padding: 16, background: C.card, border: `1px solid ${C.line}`, borderRadius: 16 }}>
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", fontSize: 12, lineHeight: 1.6, color: C.ink, fontWeight: 700 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", fontSize: 14, lineHeight: 1.6, color: C.ink, fontWeight: 700 }}>
                     <span>広告（アフィリエイト広告を含みます）</span>
-                    <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("result_self_care")} style={{ color: C.goldDark, textUnderlineOffset: 2 }}>掲載・比較ポリシー</a>
+                    <a href="/editorial-policy.html" onClick={() => trackEditorialPolicyClick("result_self_care")} style={{ color: "#795019", textUnderlineOffset: 2 }}>掲載・比較ポリシー</a>
                   </div>
-                  <h3 id="self-care-offer-heading" style={{ fontSize: 15, lineHeight: 1.7, margin: "12px 0 8px" }}>通院せず、毎日の歯みがきで着色汚れをケアしたい方へ</h3>
-                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.7 }}>{WHITE_MEDICAL_CLEAR.name}</p>
-                  <p style={{ margin: "6px 0 0", color: C.sub, fontSize: 12, lineHeight: 1.7 }}>シミュレーション画像は、この商品の使用結果を示すものではありません。</p>
-                  <a href={WHITE_MEDICAL_CLEAR.href} target="_blank" rel="nofollow sponsored noopener" onClick={trackSelfCareOfferClick} style={{ display: "block", marginTop: 14, padding: "13px 12px", borderRadius: 14, background: C.goldDark, color: "#fff", fontSize: 14, fontWeight: 900, lineHeight: 1.5, textAlign: "center", textDecoration: "none" }}>単品の価格・送料を公式で確認</a>
+                  <h3 id="self-care-offer-heading" style={{ fontSize: 18, lineHeight: 1.7, margin: "12px 0 8px" }}>通院せず、毎日の歯みがきで着色汚れをケアしたい方へ</h3>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.7 }}>{WHITE_MEDICAL_CLEAR.name}</p>
+                  <p style={{ margin: "6px 0 0", color: "#5e544a", fontSize: 14, lineHeight: 1.7 }}>シミュレーション画像は、この商品の使用結果を示すものではありません。</p>
+                  <a href={WHITE_MEDICAL_CLEAR.href} target="_blank" rel="nofollow sponsored noopener" onClick={trackSelfCareOfferClick} style={{ display: "block", marginTop: 14, padding: "13px 12px", borderRadius: 14, background: "#86591e", color: "#fff", fontSize: 16, fontWeight: 700, lineHeight: 1.5, textAlign: "center", textDecoration: "none" }}>単品の価格・送料を公式で確認</a>
                   {import.meta.env.PROD && typeof window !== "undefined" && window.location.hostname === "www.hamulation.com" && (
                     <img src={WHITE_MEDICAL_CLEAR.pixel} alt="" width="1" height="1" style={{ border: 0, position: "absolute", opacity: 0 }} />
                   )}
@@ -2085,12 +2300,12 @@ export default function WhiteningSimulator() {
               )}
 
               {/* ---------- 仕上がり別プリセット ---------- */}
-              <div style={{ marginTop: 20 }}>
-                <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 8 }}>仕上がりの目安から選ぶ</div>
+              <div style={{ marginTop: 32 }}>
+                <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>仕上がりの目安から選ぶ</div>
                 <div style={{ display: "flex", gap: 8 }}>
                   {[
-                    { idx: 4, key: "natural", label: "自然な白さ", desc: "A1相当・本来の歯の色" },
-                    { idx: 6, key: "bright", label: "しっかり白さ", desc: "B1相当・明るい印象" },
+                    { idx: 4, key: "natural", label: "自然な白さ", desc: "A1相当" },
+                    { idx: 6, key: "bright", label: "しっかり白さ", desc: "B1相当" },
                   ].map((g) => (
                     <button
                       key={g.key}
@@ -2103,38 +2318,38 @@ export default function WhiteningSimulator() {
                     >
                       <span style={{ width: 22, height: 22, borderRadius: 6, background: SHADES[g.idx].hex, border: `1px solid ${C.line}`, flexShrink: 0 }} />
                       <span>
-                        <span style={{ display: "block", fontWeight: 900, fontSize: 12.5 }}>{g.label}</span>
-                        <span style={{ display: "block", fontSize: 9.5, color: C.sub }}>{g.desc}</span>
+                        <span style={{ display: "block", fontWeight: 900, fontSize: 16 }}>{g.label}</span>
+                        <span style={{ display: "block", fontSize: 14, color: "#5e544a" }}>{g.desc}</span>
                       </span>
                     </button>
                   ))}
                 </div>
-                <div style={{ fontSize: 10, color: C.sub, marginTop: 6 }}>※選ぶと、画像プレビューの方式・回数設定が切り替わります</div>
+                <div style={{ fontSize: 14, color: "#5e544a", marginTop: 6 }}>選ぶとプレビューの方式と回数が変わります。</div>
               </div>
 
               {editMode === "compare" && (
-                <section aria-labelledby="result-method-price-heading" style={{ marginTop: 20, padding: 16, border: `1px solid ${C.line}`, borderRadius: 16, background: C.card }}>
-                  <h3 id="result-method-price-heading" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>3つの方法と料金を比べる</h3>
-                  <p style={{ margin: "5px 0 12px", fontSize: 11.5, fontWeight: 700, color: C.sub }}>掲載サービスの料金例</p>
+                <section aria-labelledby="result-method-price-heading" style={{ marginTop: 36, padding: "24px 18px", borderRadius: 18, background: C.card }}>
+                  <h3 id="result-method-price-heading" style={{ margin: 0, fontSize: 20, lineHeight: 1.5 }}>3つの方法と料金を比べる</h3>
+                  <p style={{ margin: "5px 0 12px", fontSize: 14, fontWeight: 700, color: "#5e544a" }}>掲載サービスの料金例</p>
                   <div style={{ display: "grid", gap: 10 }}>
                     {RESULT_METHOD_PRICE_EXAMPLES.map((example) => (
-                      <div key={example.method} style={{ minWidth: 0, border: `1px solid ${C.line}`, borderRadius: 12, padding: "12px 13px", background: C.bg }}>
+                      <div key={example.method} style={{ minWidth: 0, borderTop: `1px solid ${C.line}`, padding: "16px 0" }}>
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px" }}>
-                          <span style={{ fontSize: 12, fontWeight: 900, color: C.ink }}>{example.label}</span>
-                          <strong style={{ fontSize: 14, lineHeight: 1.5, color: C.goldDark }}>{example.price}</strong>
+                          <span style={{ fontSize: 16, fontWeight: 700, color: C.ink }}>{example.label}</span>
+                          <strong style={{ fontSize: 18, lineHeight: 1.5, color: "#795019" }}>{example.price}</strong>
                         </div>
-                        <p style={{ margin: "5px 0 8px", fontSize: 11.5, lineHeight: 1.6, color: C.sub }}>{example.detail}</p>
-                        <a href={example.href} onClick={() => track("to_price_page", { source_page: "simulator", placement: "result_method_price_compare", method: example.method, target_page: example.targetPage })} style={{ display: "inline-block", fontSize: 12.5, lineHeight: 1.6, fontWeight: 900, color: C.goldDark, textUnderlineOffset: 3 }}>{example.linkLabel} →</a>
+                        <p style={{ margin: "5px 0 8px", fontSize: 14, lineHeight: 1.6, color: "#5e544a" }}>{example.detail}</p>
+                        <a href={example.href} onClick={() => track("to_price_page", { source_page: "simulator", placement: "result_method_price_compare", method: example.method, target_page: example.targetPage })} style={{ display: "inline-block", fontSize: 16, lineHeight: 1.6, fontWeight: 900, color: "#795019", textUnderlineOffset: 3 }}>{example.linkLabel} →</a>
                       </div>
                     ))}
                   </div>
-                  <p style={{ margin: "12px 0 0", fontSize: 11, lineHeight: 1.7, color: C.sub }}>写真は仕上がりのイメージです。料金は掲載メニューの例で、表示した白さに必要な回数や総額を示すものではありません。</p>
+                  <p style={{ margin: "12px 0 0", fontSize: 14, lineHeight: 1.7, color: "#5e544a" }}>写真は仕上がりのイメージです。料金例は、この白さに必要な回数や総額を示すものではありません。</p>
                 </section>
               )}
 
               {/* ---------- 方式 ---------- */}
               <div style={{ marginTop: 16 }}>
-                <div style={{ fontSize: 13, fontWeight: 900, marginBottom: 8 }}>ホワイトニングの方式</div>
+                <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>ホワイトニングの方式</div>
                 <div style={{ display: "flex", gap: 8 }}>
                   {METHODS.map((mm) => (
                     <button key={mm.id} onClick={() => selectResultMethod(mm.id)}
@@ -2146,8 +2361,8 @@ export default function WhiteningSimulator() {
                       {METHOD_ICONS[mm.id] && (
                         <img src={METHOD_ICONS[mm.id]} alt="" aria-hidden="true" style={{ width: 40, height: 40, display: "block", margin: "0 auto 6px", opacity: method === mm.id ? 1 : 0.75 }} />
                       )}
-                      <div style={{ fontWeight: 900, fontSize: 13, color: method === mm.id ? C.goldDark : C.ink }}>{mm.label}</div>
-                      <div style={{ fontSize: 10, color: C.sub, marginTop: 2 }}>{mm.desc}</div>
+                      <div style={{ fontWeight: 700, fontSize: 16, color: method === mm.id ? "#795019" : C.ink }}>{mm.label}</div>
+                      <div style={{ fontSize: 14, color: "#5e544a", marginTop: 2 }}>{mm.desc}</div>
                     </button>
                   ))}
                 </div>
@@ -2156,18 +2371,18 @@ export default function WhiteningSimulator() {
               {/* ---------- 回数 ---------- */}
               <div style={{ marginTop: 16, background: C.card, borderRadius: 16, padding: 16, border: `1px solid ${C.line}` }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div style={{ fontSize: 13, fontWeight: 900 }}>施術回数</div>
+                  <div style={{ fontSize: 18, fontWeight: 700 }}>施術回数</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                    <button onClick={() => changeResultSessions(Math.max(1, sessions - 1))} style={{ width: 36, height: 36, borderRadius: 999, border: `1.5px solid ${C.line}`, background: C.card, fontSize: 18, fontWeight: 700 }}>−</button>
+                    <button onClick={() => changeResultSessions(Math.max(1, sessions - 1))} style={{ width: 44, height: 44, borderRadius: 999, border: `1.5px solid ${C.line}`, background: C.card, fontSize: 18, fontWeight: 700 }}>−</button>
                     <span style={{ fontSize: 20, fontWeight: 900, minWidth: 44, textAlign: "center" }}>{sessions}回</span>
-                    <button onClick={() => changeResultSessions(Math.min(6, sessions + 1))} style={{ width: 36, height: 36, borderRadius: 999, border: "none", background: C.gold, color: "#fff", fontSize: 18, fontWeight: 700 }}>＋</button>
+                    <button onClick={() => changeResultSessions(Math.min(6, sessions + 1))} style={{ width: 44, height: 44, borderRadius: 999, border: "none", background: "#86591e", color: "#fff", fontSize: 18, fontWeight: 700 }}>＋</button>
                   </div>
                 </div>
-                <div style={{ fontSize: 10.5, color: C.sub, marginTop: 8, lineHeight: 1.6 }}>※{m.unit}</div>
+                <div style={{ fontSize: 14, color: "#5e544a", marginTop: 8, lineHeight: 1.6 }}>※{m.unit}</div>
 
                 {/* ---------- 開始シェード(今の歯の色) ---------- */}
                 <div style={{ marginTop: 16 }}>
-                  <div style={{ fontSize: 11, color: C.sub, marginBottom: 6 }}>今の歯の色に近いものを選択(目安の精度が上がります)</div>
+                  <div style={{ fontSize: 16, color: "#5e544a", marginBottom: 6 }}>今の歯に近い色を選ぶ</div>
                   <div style={{ display: "flex", gap: 8 }}>
                     {[
                       { idx: 1, label: "A3.5", desc: "やや濃いめ" },
@@ -2178,16 +2393,16 @@ export default function WhiteningSimulator() {
                         key={o.idx}
                         onClick={() => selectResultStartShade(o.idx)}
                         style={{
-                          flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+                          flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6,
                           borderRadius: 12, padding: "9px 4px",
                           border: startShade === o.idx ? `2px solid ${C.gold}` : `1.5px solid ${C.line}`,
                           background: startShade === o.idx ? C.champagne : C.card,
                         }}
                       >
                         <span style={{ width: 16, height: 16, borderRadius: 4, background: SHADES[o.idx].hex, border: `1px solid ${C.line}`, flexShrink: 0 }} />
-                        <span style={{ textAlign: "left" }}>
-                          <span style={{ display: "block", fontWeight: 900, fontSize: 12, lineHeight: 1.2, color: startShade === o.idx ? C.goldDark : C.ink }}>{o.label}</span>
-                          <span style={{ display: "block", fontSize: 9, color: C.sub }}>{o.desc}</span>
+                        <span style={{ textAlign: "center" }}>
+                          <span style={{ display: "block", fontWeight: 900, fontSize: 16, lineHeight: 1.2, color: startShade === o.idx ? "#795019" : C.ink }}>{o.label}</span>
+                          <span style={{ display: "block", fontSize: 14, color: "#5e544a" }}>{o.desc}</span>
                         </span>
                       </button>
                     ))}
@@ -2196,7 +2411,7 @@ export default function WhiteningSimulator() {
 
                 {/* ---------- シェードガイド ---------- */}
                 <div style={{ marginTop: 16 }}>
-                  <div style={{ fontSize: 11, color: C.sub, marginBottom: 6 }}>シェードガイド(色見本)の目安</div>
+                  <div style={{ fontSize: 16, color: "#5e544a", marginBottom: 6 }}>白さの目安</div>
                   <div style={{ display: "flex", gap: 3 }}>
                     {SHADES.map((s, i) => (
                       <div key={s.name} style={{ flex: 1, textAlign: "center" }}>
@@ -2205,21 +2420,21 @@ export default function WhiteningSimulator() {
                           border: i === shadeIdx ? `3px solid ${C.gold}` : "3px solid transparent",
                           boxSizing: "border-box",
                         }} />
-                        <div style={{ fontSize: 9, marginTop: 3, fontWeight: i === shadeIdx ? 900 : 400, color: i === shadeIdx ? C.goldDark : C.sub }}>{s.name}</div>
+                        <div style={{ fontSize: 14, marginTop: 3, fontWeight: i === shadeIdx ? 900 : 400, color: i === shadeIdx ? "#795019" : "#5e544a" }}>{s.name}</div>
                       </div>
                     ))}
                   </div>
-                  <div style={{ fontSize: 12, marginTop: 8, fontWeight: 700, color: C.goldDark }}>
+                  <div style={{ fontSize: 16, marginTop: 8, fontWeight: 700, color: "#795019" }}>
                     {m.label}ホワイトニング {sessions}回で「{SHADES[shadeIdx].name}」相当の白さイメージ
                   </div>
                   {atSelfCeiling && (
                     <div style={{ marginTop: 10, background: C.champagne, border: `1px solid ${C.goldLight}`, borderRadius: 12, padding: "12px 14px" }}>
-                      <p style={{ fontSize: 11.5, color: C.ink, lineHeight: 1.8, margin: 0 }}>
-                        セルフホワイトニングは歯の表面の着色(ステイン)ケアが中心のため、目安は「本来の歯の色」までとしています。これ以上の白さをめざす場合は、歯科医院で受けられる<b>オフィス</b>や<b>ホーム</b>ホワイトニングが選択肢になります。
+                      <p style={{ fontSize: 16, color: C.ink, lineHeight: 1.8, margin: 0 }}>
+                        セルフは表面の着色ケアが中心です。本来の歯の色より明るくしたい場合は、歯科医院でご相談ください。
                       </p>
                       <button
                         onClick={() => { selectResultMethod("office"); track("sim_switch_office_from_self"); }}
-                        style={{ marginTop: 10, border: `1.5px solid ${C.gold}`, background: C.card, color: C.goldDark, fontWeight: 900, fontSize: 12, borderRadius: 999, padding: "9px 18px" }}
+                        style={{ marginTop: 10, border: `1.5px solid ${C.gold}`, background: C.card, color: "#795019", fontWeight: 900, fontSize: 16, borderRadius: 999, padding: "9px 18px" }}
                       >
                         オフィスの目安に切り替えてみる →
                       </button>
@@ -2227,6 +2442,19 @@ export default function WhiteningSimulator() {
                   )}
                 </div>
               </div>
+
+              {editMode === "compare" && (
+                <details className="hm-results hm-photo-tools">
+                  <summary>比較画像の保存・シェア</summary>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                    <button type="button" onClick={saveResultImage}>画像を保存</button>
+                    <button type="button" onClick={shareResultImage}>シェアする</button>
+                  </div>
+                  <p style={{ fontSize: ".875rem", color: "var(--text-muted)", marginTop: 10 }}>
+                    画像には効果を保証しない旨の注記とロゴ・URLが入ります。
+                  </p>
+                </details>
+              )}
 
               {/* ---------- 代替導線: ほかの方式・お店を一覧で比較(オファーカードが本命) ---------- */}
               <button
@@ -2237,31 +2465,31 @@ export default function WhiteningSimulator() {
                   track("sim_to_clinics", { method: m.id, sessions, shade: SHADES[shadeIdx].name });
                   requestAnimationFrame(() => document.getElementById("hm-clinics")?.scrollIntoView({ behavior: "smooth" }));
                 }}
-                style={{ width: "100%", marginTop: 18, background: C.card, border: `1.5px solid ${C.gold}`, color: C.goldDark, fontWeight: 900, fontSize: 14, borderRadius: 16, padding: "14px 0" }}>
+                style={{ width: "100%", marginTop: 18, background: C.card, border: `1.5px solid ${C.gold}`, color: "#795019", fontWeight: 900, fontSize: 14, borderRadius: 16, padding: "14px 0" }}>
                 ほかの方式・お店も一覧で比較する →
               </button>
 
-              <p style={{ fontSize: 10, color: C.sub, lineHeight: 1.6, marginTop: 14 }}>
-                ※本シミュレーションは画像演出によるイメージ(目安)であり、実際の施術効果・到達シェードを保証するものではありません。効果には個人差があります。実際にどこまで白くできるかは、歯科医院のカウンセリングでご確認ください。※アップロードした画像は端末内でのみ処理され、サーバーへの送信・保存は行いません。
+              <p style={{ fontSize: 14, color: "#5e544a", lineHeight: 1.6, marginTop: 14 }}>
+                写真はイメージで、効果や白さを保証しません。効果には個人差があります。詳しくは歯科医院へご相談ください。<br />写真は端末内で処理し、サーバーに送信・保存しません。
               </p>
               {editMode === "compare" && clinicPromptVisible && clinicPromptInline && renderClinicPrompt(true)}
-              {editMode === "compare" && <div aria-hidden style={{ height: clinicPromptVisible && !clinicPromptInline ? 176 : 76 }} />}
             </>
           )}
         </main>
       )}
 
       {/* ---------- Phase1: スマホ下部固定CTA(オファーカードが画面外のときのみ) ---------- */}
-      {screen === "sim" && editMode === "compare" && imgSrc && !offerCardVisible && (!CLINIC_PROMPT_CONFIG.enabled || (!clinicPromptVisible && !clinicPromptSuppressed)) && (
+      {showSticky && (
         <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: "rgba(255,255,255,0.96)", backdropFilter: "blur(6px)", borderTop: `1px solid ${C.line}`, boxShadow: "0 -4px 16px rgba(0,0,0,0.08)", padding: "10px 16px calc(10px + env(safe-area-inset-bottom))" }}>
           <a
-            href={isOsaka ? osakaComparisonUrl : recommendedOffer.href}
-            target={isOsaka ? undefined : "_blank"}
-            rel={isOsaka ? undefined : "nofollow sponsored noopener"}
-            onClick={() => isOsaka ? trackOsakaComparison("result_sticky") : trackOfferClick(recommendedOffer, "result_sticky")}
-            style={{ display: "block", maxWidth: 560, margin: "0 auto", textAlign: "center", background: `linear-gradient(135deg, ${C.gold}, ${C.goldDark})`, color: "#fff", fontWeight: 900, fontSize: 14, borderRadius: 14, padding: "13px 0", textDecoration: "none", boxShadow: "0 4px 12px rgba(192,145,60,0.3)" }}
+            href={isOsaka ? osakaComparisonUrl : isHomeGuide ? homeGuideUrl : recommendedOffer.href}
+            target={comparisonOnly ? undefined : "_blank"}
+            rel={comparisonOnly ? undefined : "nofollow sponsored noopener"}
+            onClick={() => isOsaka ? trackOsakaComparison("result_sticky") : isHomeGuide ? trackHomeGuide("result_sticky") : trackOfferClick(recommendedOffer, "result_sticky")}
+            className="hm-result-cta"
+            style={{ maxWidth: 560, margin: "0 auto" }}
           >
-            {isOsaka ? "大阪・梅田の3サービスの料金と初回条件を比べる" : primaryStickyCta}
+            {isOsaka ? "梅田3社の初回費用を比較 →" : isHomeGuide ? homeGuideLabel : primaryStickyCta}
           </a>
         </div>
       )}
@@ -2283,6 +2511,8 @@ export default function WhiteningSimulator() {
           <div style={{ fontSize: 10, color: C.sub, marginTop: 10 }}>© 2026 ハミュレーション</div>
         </div>
       </footer>
+      {resultOpen && <div aria-hidden style={{ height: `calc(${showPrompt && !clinicPromptInline ? "65dvh" : "8rem"} + env(safe-area-inset-bottom))` }} />}
     </div>
   );
 }
+
