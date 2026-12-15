@@ -358,6 +358,34 @@
         origin_placement: promptOrigin.origin_placement,
         prompt_version: promptOrigin.prompt_version
       } : {};
+      // 見出しが前面で見えた回数。地域リンクのクリックや3社の閲覧数とは別に扱う。
+      const osakaHeading = document.querySelector('#osaka-umeda .section-top');
+      if (osakaHeading && typeof IntersectionObserver !== 'undefined') {
+        let observer;
+        const watchHeading = () => {
+          observer?.disconnect();
+          observer = null;
+          if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
+          observer = new IntersectionObserver((entries, current) => {
+            const entry = entries[entries.length - 1];
+            if (current !== observer || document.visibilityState !== 'visible' || !document.hasFocus()
+              || !entry?.isIntersecting || entry.intersectionRatio < 0.35) return;
+            current.disconnect();
+            observer = null;
+            document.removeEventListener('visibilitychange', watchHeading);
+            window.removeEventListener('focus', watchHeading);
+            window.removeEventListener('blur', watchHeading);
+            if (typeof window.gtag === 'function') window.gtag('event', 'osaka_comparison_view', {
+              source_page: 'price', placement: 'osaka_comparison', area_group: 'osaka_umeda'
+            });
+          }, { threshold: 0.35 });
+          observer.observe(osakaHeading);
+        };
+        document.addEventListener('visibilitychange', watchHeading);
+        window.addEventListener('focus', watchHeading);
+        window.addEventListener('blur', watchHeading);
+        watchHeading();
+      }
       const filters = document.querySelectorAll('.filter');
       const plans = document.querySelectorAll('.plan[data-kind]');
       const activateFilter = (type) => {
