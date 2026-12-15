@@ -2200,7 +2200,20 @@ export default function WhiteningSimulator() {
                           <h3>{pick.title}</h3>
                           <strong>{pick.price}</strong>
                           <p>{pick.reason}</p>
-                          {renderDetailLink(pickedOffer, "result_umeda_pick")}
+                          {pickedOffer?.href && <a
+                            className="hm-result-cta"
+                            href={pickedOffer.href}
+                            target="_blank"
+                            rel="nofollow sponsored noopener"
+                            onClick={() => {
+                              clearPromptOrigin();
+                              trackOfferClick({ ...pickedOffer, reason: pick.lead }, "result_umeda_pick");
+                            }}
+                          >
+                            {pick.id === "haku-whitening"
+                              ? "公式で無料体験の内容・予約を確認"
+                              : "公式で料金・Web予約を確認"}
+                          </a>}
                         </article>
                       ) : isOsaka ? <UmedaSummary method={method} /> : (
                         <p style={{ margin: "0 0 12px", lineHeight: 1.7 }}>
