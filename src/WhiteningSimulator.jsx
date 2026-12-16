@@ -618,6 +618,10 @@ export default function WhiteningSimulator() {
   const resultViewedRef = useRef(false); // sim_result_view を1セッション1回に
   const impressedOffers = useRef(new Set());
   const areaGuideRef = useRef(null);
+  const areaQuestionRef = useRef(null);
+  const umedaButtonRef = useRef(null);
+  const [photoRevision, setPhotoRevision] = useState(0);
+  const questionViews = useRef(new Set());
   const viewedAreaGuides = useRef(new Set());
   const primaryCardRef = useRef(null);
   const promptElementRef = useRef(null);
@@ -730,10 +734,15 @@ export default function WhiteningSimulator() {
     entry_point: entryContextRef.current.entry_point,
     funnel_version: FUNNEL_VERSION,
   });
-  const trackOfferClick = (offer, offerPlacement, alternativeRank = null) => {
+  const umedaParams = choice => ({
+    source_page: "simulator", area_group: "osaka_umeda",
+    umeda_choice: choice.key, offer_id: choice.id,
+  });
+  const trackOfferClick = (offer, offerPlacement, alternativeRank = null, choice = null) => {
     // 既存の送客CTAを選んだタブでは、新しい案内を重ねない。
     suppressClinicPrompt("continue_simulation");
     const params = offerParams(offer, offerPlacement, alternativeRank);
+    if (choice) Object.assign(params, umedaParams(choice));
     // 既存のABテスト用イベントを残しつつ、ページ横断の送客KPIも揃える。
     track("offer_click", params);
     track("affiliate_click", { ...entryContextRef.current, ...params, source_page: "simulator" });
@@ -846,6 +855,7 @@ export default function WhiteningSimulator() {
     if (CLINIC_PROMPT_CONFIG.enabled) clinicPromptLastActivityRef.current = promptNow();
   };
   const resetPromptForImage = () => {
+    setPhotoRevision(n => n + 1);
     impressedOffers.current.clear();
     viewedAreaGuides.current.clear();
     if (!CLINIC_PROMPT_CONFIG.enabled) return;
@@ -1203,6 +1213,18 @@ export default function WhiteningSimulator() {
     io.observe(el);
     return () => io.disconnect();
   }, [resultOpen]);
+
+  React.useLayoutEffect(() => { questionViews.current.clear(); }, [photoRevision]);
+  useResultImpression(areaQuestionRef, resultOpen && `area:${photoRevision}`, () => {
+    if (questionViews.current.has("area")) return;
+    questionViews.current.add("area");
+    track("result_area_question_view", { source_page: "simulator", placement: "result_area_question" });
+  });
+  useResultImpression(umedaButtonRef, resultOpen && pick && `${photoRevision}:${pick.key}`, () => {
+    if (questionViews.current.has(pick.key)) return;
+    questionViews.current.add(pick.key);
+    track("umeda_pick_view", { ...umedaParams(pick), placement: "result_umeda_pick" });
+  });
 
   // 監視対象はリンク自体。選択変更時は監視を更新し、同じ写真・地域・位置では再送しない。
   const guidePlacement = showGinzaGuide ? "result_ginza_detail" : "result_primary";
@@ -2135,7 +2157,7 @@ export default function WhiteningSimulator() {
                       <span data-done={Boolean(areaPreference)} aria-hidden="true">{areaPreference ? "✓" : "1"}</span>
                       通いやすいエリアは？
                     </h3>
-                    <div className="hm-choices" role="group" aria-labelledby="hm-area">
+                    <div ref={areaQuestionRef} className="hm-choices" role="group" aria-labelledby="hm-area">
                       {[
                         { key: "ginza", label: "東京・銀座" },
                         { key: "osaka_umeda", label: "大阪・梅田" },
@@ -2156,7 +2178,10 @@ export default function WhiteningSimulator() {
                         {UMEDA_CHOICES.map(choice => (
                           <button key={choice.key} aria-pressed={umedaChoice === choice.key}
                             onClick={() => {
-                              if (umedaChoice !== choice.key) notePromptInteraction();
+                              if (umedaChoice !== choice.key) {
+                                notePromptInteraction();
+                                track("umeda_choice_selected", { ...umedaParams(choice), placement: "result_umeda_question" });
+                              }
                               setUmedaChoice(choice.key);
                               revealRecommendations();
                             }}>
@@ -2201,13 +2226,14 @@ export default function WhiteningSimulator() {
                           <strong>{pick.price}</strong>
                           <p>{pick.reason}</p>
                           {pickedOffer?.href && <a
+                            ref={umedaButtonRef}
                             className="hm-result-cta"
                             href={pickedOffer.href}
                             target="_blank"
                             rel="nofollow sponsored noopener"
                             onClick={() => {
                               clearPromptOrigin();
-                              trackOfferClick({ ...pickedOffer, reason: pick.lead }, "result_umeda_pick");
+                              trackOfferClick({ ...pickedOffer, reason: pick.lead }, "result_umeda_pick", null, pick);
                             }}
                           >
                             {pick.id === "haku-whitening"
